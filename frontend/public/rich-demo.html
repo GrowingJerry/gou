@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>富交互录制演示页（US-RECORD-02）</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f5f7fa; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; font-size: 15px; color: #303133; }
+    button { padding: 8px 16px; background: #409eff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .hint { color: #909399; font-size: 12px; margin-top: 8px; }
+    /* 右键菜单 */
+    #ctx-area { padding: 24px; border: 2px dashed #b3d8ff; border-radius: 6px; text-align: center; color: #606266; }
+    #ctx-menu { display: none; position: fixed; background: #fff; border: 1px solid #e4e7ed; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding: 6px 0; z-index: 999; }
+    #ctx-menu li { list-style: none; padding: 8px 24px; font-size: 14px; cursor: pointer; }
+    #ctx-menu li:hover { background: #ecf5ff; color: #409eff; }
+    /* 虚拟滚动 */
+    #vlist { height: 180px; overflow-y: auto; border: 1px solid #e4e7ed; border-radius: 6px; }
+    #vlist li { list-style: none; padding: 10px 16px; border-bottom: 1px solid #f2f6fc; font-size: 14px; }
+    /* 拖拽 */
+    #drag-list li { list-style: none; padding: 10px 16px; margin-bottom: 6px; background: #ecf5ff; border: 1px solid #b3d8ff; border-radius: 4px; cursor: grab; font-size: 14px; }
+    #drag-list li.dragging { opacity: .4; }
+    /* hover 菜单 */
+    .hover-wrap { position: relative; display: inline-block; }
+    #hover-menu { display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #e4e7ed; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.15); padding: 6px 0; z-index: 99; }
+    .hover-wrap:hover #hover-menu { display: block; }
+    #hover-menu li { list-style: none; padding: 8px 24px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+    #hover-menu li:hover { background: #ecf5ff; color: #409eff; }
+    /* loading 遮罩 */
+    .mask-zone { position: relative; padding: 16px; border: 1px solid #e4e7ed; border-radius: 6px; }
+    .el-loading-mask { display: none; position: absolute; inset: 0; background: rgba(255,255,255,.85); z-index: 50; text-align: center; padding-top: 40px; color: #409eff; font-size: 14px; border-radius: 6px; }
+    #ok-msg { display: none; color: #67c23a; font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>① 右键菜单</h2>
+    <div id="ctx-area">在此区域右键（自定义菜单）</div>
+    <ul id="ctx-menu" role="menu">
+      <li role="menuitem" id="ctx-edit">编辑此项</li>
+      <li role="menuitem" id="ctx-del">删除此项</li>
+    </ul>
+    <div class="hint" id="ctx-hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 虚拟滚动（滚到底加载更多）</h2>
+    <ul id="vlist"></ul>
+    <div class="hint">滚动列表到底部会追加 10 条（当前 <span id="vcount">0</span> 条）</div>
+  </div>
+
+  <div class="card">
+    <h2>③ HTML5 拖拽排序</h2>
+    <ul id="drag-list">
+      <li draggable="true" id="drag-a">条目 A</li>
+      <li draggable="true" id="drag-b">条目 B</li>
+      <li draggable="true" id="drag-c">条目 C</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>④ hover 菜单</h2>
+    <div class="hover-wrap">
+      <button id="hover-trigger">更多操作 ▾</button>
+      <ul id="hover-menu" role="menu">
+        <li role="menuitem" id="hv-export">导出数据</li>
+        <li role="menuitem" id="hv-share">分享链接</li>
+      </ul>
+    </div>
+    <div class="hint" id="hv-hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>⑤ loading 遮罩</h2>
+    <div class="mask-zone">
+      <button id="mask-btn">点我（遮罩 1.5s 后可点）</button>
+      <div class="el-loading-mask" id="mask">加载中...</div>
+    </div>
+    <div id="ok-msg">按钮点击成功</div>
+  </div>
+
+  <div class="card">
+    <h2>⑥ SVG 画布拖拽（坐标落点）</h2>
+    <div id="svg-chip" draggable="true" style="display:inline-block;padding:8px 14px;background:#e6a23c;color:#fff;border-radius:4px;cursor:grab;margin-bottom:10px;">算子芯片</div>
+    <div>
+      <svg class="moc-canvas-svg" width="400" height="200" style="border:2px solid #b3d8ff;border-radius:6px;background:#fafcff;"></svg>
+    </div>
+    <div class="hint" id="svg-hint">把芯片拖进 SVG 画布，落点会出现圆点并显示坐标</div>
+  </div>
+
+  <script>
+    // ① 右键菜单
+    var ctxArea = document.getElementById('ctx-area'), ctxMenu = document.getElementById('ctx-menu');
+    ctxArea.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      ctxMenu.style.display = 'block';
+      ctxMenu.style.left = e.clientX + 'px';
+      ctxMenu.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('click', function (e) {
+      if (!ctxMenu.contains(e.target)) ctxMenu.style.display = 'none';
+    });
+    document.getElementById('ctx-edit').onclick = function () {
+      document.getElementById('ctx-hint').textContent = '已点：编辑此项';
+    };
+    document.getElementById('ctx-del').onclick = function () {
+      document.getElementById('ctx-hint').textContent = '已点：删除此项';
+    };
+
+    // ② 虚拟滚动
+    var vlist = document.getElementById('vlist'), vcount = 0;
+    function appendItems(n) {
+      for (var i = 0; i < n; i++) {
+        vcount++;
+        var li = document.createElement('li');
+        li.textContent = '列表项 ' + vcount;
+        vlist.appendChild(li);
+      }
+      document.getElementById('vcount').textContent = vcount;
+    }
+    appendItems(10);
+    vlist.addEventListener('scroll', function () {
+      if (vlist.scrollTop + vlist.clientHeight >= vlist.scrollHeight - 10) appendItems(10);
+    });
+
+    // ③ HTML5 拖拽
+    var dlist = document.getElementById('drag-list'), dragEl = null;
+    dlist.querySelectorAll('li').forEach(function (li) {
+      li.addEventListener('dragstart', function () { dragEl = li; li.classList.add('dragging'); });
+      li.addEventListener('dragend', function () { li.classList.remove('dragging'); });
+      li.addEventListener('dragover', function (e) { e.preventDefault(); });
+      li.addEventListener('drop', function (e) {
+        e.preventDefault();
+        if (dragEl && dragEl !== li) dlist.insertBefore(dragEl, li);
+      });
+    });
+
+    // ④ hover 菜单项
+    document.getElementById('hv-export').onclick = function () {
+      document.getElementById('hv-hint').textContent = '已点：导出数据';
+    };
+    document.getElementById('hv-share').onclick = function () {
+      document.getElementById('hv-hint').textContent = '已点：分享链接';
+    };
+
+    // ⑤ loading 遮罩
+    document.getElementById('mask-btn').onclick = function () {
+      var m = document.getElementById('mask');
+      m.style.display = 'block';
+      document.getElementById('ok-msg').style.display = 'block';
+      setTimeout(function () { m.style.display = 'none'; }, 1500);
+    };
+
+    // ⑥ SVG 画布：拖入芯片时在落点画圆点（issue #16 E2E 载体）
+    var svgChip = document.getElementById('svg-chip');
+    var svgCanvas = document.querySelector('.moc-canvas-svg');
+    svgChip.addEventListener('dragstart', function (e) {
+      e.dataTransfer.setData('text/plain', 'chip');
+    });
+    svgCanvas.addEventListener('dragover', function (e) { e.preventDefault(); });
+    svgCanvas.addEventListener('drop', function (e) {
+      e.preventDefault();
+      var box = svgCanvas.getBoundingClientRect();
+      var cx = e.clientX - box.left, cy = e.clientY - box.top;
+      var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', cx);
+      c.setAttribute('cy', cy);
+      c.setAttribute('r', 6);
+      c.setAttribute('fill', '#409eff');
+      svgCanvas.appendChild(c);
+      document.getElementById('svg-hint').textContent = '已落点: (' + Math.round(cx) + ', ' + Math.round(cy) + ')';
+    });
+  </script>
+</body>
+</html>

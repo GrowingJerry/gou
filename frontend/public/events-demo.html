@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>事件面录制演示页（US-RECORD-04）</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f5f7fa; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; font-size: 15px; color: #303133; }
+    button { padding: 8px 16px; background: #409eff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-right: 8px; }
+    button.danger { background: #f56c6c; }
+    input { padding: 8px 10px; border: 1px solid #dcdfe6; border-radius: 4px; margin-right: 8px; font-size: 14px; }
+    .hint { color: #909399; font-size: 12px; margin-top: 8px; }
+    .result { color: #67c23a; font-weight: 600; margin-top: 8px; min-height: 20px; }
+    .fingerprint { background: #1a1a2e; color: #7ee787; border-radius: 6px; padding: 12px 16px; font-family: Consolas, monospace; font-size: 13px; margin-bottom: 16px; }
+    #tree-root { cursor: pointer; user-select: none; padding: 6px 10px; background: #ecf5ff; border-radius: 4px; display: inline-block; }
+    #tree-children { display: none; margin: 8px 0 0 20px; color: #606266; }
+  </style>
+</head>
+<body>
+  <div class="fingerprint" id="wd-line">navigator.webdriver = （读取中...）</div>
+
+  <div class="card">
+    <h2>① 原生 confirm</h2>
+    <button class="danger" id="del-btn">删除记录</button>
+    <div class="result" id="r1"></div>
+  </div>
+  <div class="card">
+    <h2>② 原生 prompt</h2>
+    <button id="prompt-btn">输入代号</button>
+    <div class="result" id="r2"></div>
+  </div>
+  <div class="card">
+    <h2>③ 原生 alert</h2>
+    <button id="alert-btn">查看提示</button>
+    <div class="result" id="r3"></div>
+  </div>
+  <div class="card">
+    <h2>④ Enter 提交 / Tab 切换</h2>
+    <form id="login-form" onsubmit="return false;">
+      <input id="fm-user" placeholder="用户名">
+      <input id="fm-pass" type="password" placeholder="密码" autocomplete="off">
+      <button id="fm-submit" type="submit">登录</button>
+    </form>
+    <div class="result" id="r4"></div>
+    <div class="hint">在密码框按 Enter 提交；Tab 在输入框间切换焦点</div>
+  </div>
+  <div class="card">
+    <h2>⑤ 双击树节点</h2>
+    <span id="tree-root">▶ 根节点（双击展开）</span>
+    <div id="tree-children">
+      <div>├─ 子节点 A</div>
+      <div>└─ 子节点 B</div>
+    </div>
+  </div>
+
+  <script>
+    // 指纹显示（整体文本节点：文本断言 page.content() 可连续命中，避免 span 切碎）
+    document.getElementById('wd-line').textContent = 'navigator.webdriver = ' + String(navigator.webdriver);
+
+    // ① confirm
+    document.getElementById('del-btn').onclick = function () {
+      if (confirm('确定要删除该记录吗？')) {
+        document.getElementById('r1').textContent = '已删除（你点了确定）';
+      } else {
+        document.getElementById('r1').textContent = '已取消删除（你点了取消）';
+      }
+    };
+    // ② prompt
+    document.getElementById('prompt-btn').onclick = function () {
+      var v = prompt('请输入你的代号：', '');
+      document.getElementById('r2').textContent = (v === null) ? '你取消了输入' : ('你的代号是: ' + v);
+    };
+    // ③ alert
+    document.getElementById('alert-btn').onclick = function () {
+      alert('操作成功提示');
+      document.getElementById('r3').textContent = 'alert 已关闭';
+    };
+    // ④ Enter 提交 / Tab
+    document.getElementById('login-form').addEventListener('submit', function () {
+      var u = document.getElementById('fm-user').value;
+      document.getElementById('r4').textContent = '表单已提交（用户: ' + u + '）';
+    });
+    // ⑤ 双击树
+    document.getElementById('tree-root').ondblclick = function () {
+      var c = document.getElementById('tree-children');
+      var open = c.style.display !== 'block';
+      c.style.display = open ? 'block' : 'none';
+      this.textContent = (open ? '▼' : '▶') + ' 根节点（双击' + (open ? '收起' : '展开') + '）';
+    };
+  </script>
+</body>
+</html>

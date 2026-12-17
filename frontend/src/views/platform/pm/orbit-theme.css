@@ -1,0 +1,198 @@
+@import '../../../styles/orbit-tokens.css';
+/* 深蓝粒子光环风格层：项目管理 / 我的待办。
+   只做视觉与排版层次调整，不改运行时 DOM、控件 ID、路由、权限与业务数据。
+   颜色变量限定在 .pm-content 内（沿用 v1.5.7 局部变量约定），不影响全站；
+   .pm-twin-detail 为已有的项目双胞胎视图，保留其原有配色，不在此覆盖。 */
+.pm-content:not(:has(.pm-twin-detail)) {
+  --ui-canvas: #040810;
+  --ui-surface: #0d1e36;
+  --ui-subtle: #122743;
+  --ui-text: #e8f1ff;
+  --ui-muted: #a2b8d4;
+  --ui-line: #294563;
+  --ui-control-line: #4a6d95;
+  --ui-primary: #8fc8ff;
+  --ui-primary-hover: #b6dcff;
+  --ui-on-primary: #07182c;
+  --ui-tint: #16375d;
+  --ui-keyboard-focus: #a6caff;
+  --ui-focus: #a6caff;
+  --ui-success: #7fe0b4;
+  --ui-warning: #f2c97d;
+  --ui-danger: #ff9a86;
+  --ui-info: #afccfb;
+  --ui-success-bg: #173a2c;
+  --ui-warning-bg: #3c3020;
+  --ui-danger-bg: #40242a;
+  --ui-info-bg: #1b3050;
+  --ui-hairline: rgba(139, 181, 240, .16);
+  --ui-shadow: 0 2px 10px rgba(2, 8, 20, .4);
+  --ui-shadow-raised: 0 20px 60px -26px rgba(0, 0, 0, .8);
+  --ui-scrim: rgba(2, 8, 20, .72);
+  --ui-art-edge: #6f9fd0;
+  --ui-banner: #11325c;
+  background-color: var(--ui-canvas);
+  background-image: var(--orbit-halo), radial-gradient(circle at 88% 12%, rgba(106, 181, 238, .1), transparent 46%), var(--orbit-hatch);
+}
+
+/* ── 面板与卡片：克制的玻璃面，保留原有圆角、内边距与溢出规则 ── */
+.pm-content:not(:has(.pm-twin-detail)) .card {
+  background: linear-gradient(155deg, rgba(16, 38, 68, .86), rgba(8, 22, 42, .82));
+  border-color: var(--orbit-line);
+  box-shadow: 0 18px 44px -28px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(160, 205, 255, .09);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.pm-content .card-head, .pm-content .card-foot, .pm-content .modal-header, .pm-content .modal-foot { border-color: var(--orbit-line); }
+.pm-content .card-head h2::before, .pm-content .section-title h3::before {
+  content: ''; display: inline-block; width: 3px; height: 13px; margin-right: 8px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--orbit-ice), var(--orbit-accent));
+  box-shadow: 0 0 10px rgba(143, 200, 255, .5); vertical-align: -2px;
+}
+.pm-content .page-head { padding-bottom: 14px; border-bottom: 1px solid var(--orbit-line); }
+.pm-content .btn { background: rgba(16, 38, 68, .86); border-color: var(--orbit-line); color: var(--orbit-text); }
+.pm-content .btn:hover { background: rgba(24, 54, 92, .9); border-color: var(--orbit-line-strong); }
+.pm-content .btn.primary {
+  background: linear-gradient(100deg, #7dc2ff, #4d9de4); color: #07182c; border-color: var(--orbit-ice);
+  box-shadow: 0 8px 24px -12px rgba(106, 181, 238, .6);
+}
+.pm-content .btn.primary:hover { background: linear-gradient(100deg, #9bd2ff, #63abe8); }
+.pm-content .btn.soft { background: rgba(143, 200, 255, .13); color: var(--orbit-ice); }
+.pm-content .text-link, .pm-content .project-identity .text-link { color: var(--orbit-ice); }
+.pm-content .search, .pm-content .select, .pm-content .view-toggle, .pm-content .inbox-selects select {
+  background: rgba(6, 18, 36, .66); border-color: var(--orbit-line); color: var(--orbit-text);
+}
+.pm-content .field input, .pm-content .field textarea, .pm-content .field select,
+.pm-content .inbox-selects select { background: rgba(6, 18, 36, .7); border-color: var(--orbit-line); color: var(--orbit-text); }
+.pm-content .field input:focus, .pm-content .field textarea:focus, .pm-content .field select:focus {
+  border-color: var(--orbit-ice); box-shadow: 0 0 0 3px rgba(143, 200, 255, .16);
+}
+.pm-content .modal, .pm-content .toast { background: rgba(12, 28, 52, .96); border-color: var(--orbit-line); }
+.pm-content .modal { box-shadow: 0 30px 90px -30px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(160, 205, 255, .1); }
+.pm-content .modal-overlay { background: var(--ui-scrim); }
+.pm-content .notice { background: rgba(143, 200, 255, .1); border-color: var(--orbit-line); color: var(--orbit-ice); }
+.pm-content .notice.amber { background: var(--orbit-warn-bg); border-color: rgba(242, 201, 125, .3); color: var(--orbit-warn); }
+.pm-content .notice.red { background: var(--orbit-risk-bg); border-color: rgba(255, 154, 134, .3); color: var(--orbit-risk); }
+.pm-content .form-error { background: var(--orbit-risk-bg); border-color: rgba(255, 154, 134, .3); }
+
+/* ── 项目阶段：六阶段轨道、阶段页签、流程节点 ── */
+.pm-content .stage-strip {
+  border-color: var(--orbit-line);
+  background: linear-gradient(90deg, rgba(13, 32, 58, .92), rgba(9, 22, 42, .92));
+  box-shadow: inset 0 1px 0 rgba(160, 205, 255, .08), 0 16px 40px -28px rgba(0, 0, 0, .85);
+}
+.pm-content .stage-tile { border-right-color: var(--orbit-line); }
+.pm-content .stage-tile:hover { background: rgba(143, 200, 255, .07); }
+.pm-content .stage-tile .num { background: rgba(8, 20, 38, .9); border-color: var(--orbit-line-strong); color: var(--orbit-muted); }
+.pm-content .stage-tile strong { color: var(--orbit-text); }
+.pm-content .stage-tile .phase-meta { color: var(--orbit-faint); }
+.pm-content .stage-tile.active { background: linear-gradient(180deg, rgba(77, 157, 228, .18), rgba(77, 157, 228, .04)); }
+.pm-content .stage-tile.active::after {
+  background: linear-gradient(90deg, var(--orbit-accent), var(--orbit-ice));
+  box-shadow: 0 0 14px rgba(143, 200, 255, .6);
+}
+.pm-content .stage-tile.active .num {
+  background: var(--orbit-ice); color: #07182c; border-color: var(--orbit-ice);
+  box-shadow: 0 0 14px rgba(143, 200, 255, .45);
+}
+.pm-content .stage-tile.active strong, .pm-content .stage-tile.active .phase-meta { color: var(--orbit-ice); }
+.pm-content .stage-tile.complete .num { background: var(--orbit-ok-bg); color: var(--orbit-ok); border-color: rgba(127, 224, 180, .4); }
+.pm-content .stage-tabs { border-bottom-color: var(--orbit-line); }
+.pm-content .stage-tabs button { color: var(--orbit-muted); }
+.pm-content .stage-tabs button.active, .pm-content .stage-tabs button[aria-current='page'] {
+  color: var(--orbit-ice); border-bottom-color: var(--orbit-ice); text-shadow: 0 0 18px rgba(143, 200, 255, .45);
+}
+.pm-content .stage-tabs .tab-count { background: rgba(143, 200, 255, .1); color: var(--orbit-faint); }
+.pm-content .stage-tabs button.active .tab-count { background: rgba(143, 200, 255, .2); color: var(--orbit-ice); }
+.pm-content .step-number { background: rgba(18, 39, 67, .9); border-color: var(--orbit-line); color: var(--orbit-muted); }
+.pm-content .step-number.done { background: var(--orbit-ok-bg); border-color: rgba(127, 224, 180, .4); color: var(--orbit-ok); }
+.pm-content .step-number.active { background: rgba(143, 200, 255, .16); border-color: var(--orbit-ice); color: var(--orbit-ice); box-shadow: 0 0 16px rgba(143, 200, 255, .28); }
+.pm-content .flow-step:not(:last-child)::after { background: linear-gradient(180deg, rgba(143, 200, 255, .32), rgba(143, 200, 255, .08)); }
+.pm-content .stage-heading h2, .pm-content .test-stage-head h2 { color: var(--orbit-text); }
+
+/* ── 阶段进展与门禁：进度条发光、节点状态可辨 ── */
+.pm-content .progress { background: rgba(143, 200, 255, .12); box-shadow: inset 0 0 0 1px rgba(143, 200, 255, .08); }
+.pm-content .progress span { background: linear-gradient(90deg, var(--orbit-accent), var(--orbit-ice)); box-shadow: 0 0 12px rgba(143, 200, 255, .5); }
+.pm-content .progress span.amber { background: linear-gradient(90deg, #c9973f, var(--orbit-warn)); box-shadow: 0 0 12px rgba(242, 201, 125, .45); }
+.pm-content .progress span.gray { background: #48627f; box-shadow: none; }
+.pm-content .selected-schedule progress { background: var(--border); }
+.pm-content .selected-schedule progress::-webkit-progress-bar { background: var(--border); }
+.pm-content .selected-schedule progress::-webkit-progress-value { background: linear-gradient(90deg, var(--orbit-accent), var(--orbit-ice)); }
+.pm-content .selected-schedule progress::-moz-progress-bar { background: var(--orbit-ice); }
+.pm-content .gate-indicator { background: var(--orbit-ok-bg); color: var(--orbit-ok); box-shadow: 0 0 0 1px rgba(127, 224, 180, .35); }
+.pm-content .gate-indicator.pending { background: var(--orbit-warn-bg); color: var(--orbit-warn); box-shadow: 0 0 0 1px rgba(242, 201, 125, .35); }
+.pm-content .gate-row + .gate-row, .pm-content .gate-row { border-color: var(--orbit-line); }
+.pm-content .stat-value, .pm-content .mini-metric .number { color: var(--orbit-ice); font-variant-numeric: tabular-nums; }
+.pm-content .stat-icon { background: rgba(143, 200, 255, .14); color: var(--orbit-ice); }
+.pm-content .stat-icon.amber { background: var(--orbit-warn-bg); color: var(--orbit-warn); }
+.pm-content .stat-icon.red { background: var(--orbit-risk-bg); color: var(--orbit-risk); }
+
+/* ── 风险：总览风险说明、高风险摘要、质量事项与状态徽章 ── */
+.pm-content .portfolio-summary {
+  background: linear-gradient(100deg, rgba(77, 157, 228, .16), rgba(10, 26, 48, .86));
+  border: 1px solid var(--orbit-line-strong); border-left: 3px solid var(--orbit-ice);
+  box-shadow: inset 0 1px 0 rgba(160, 205, 255, .12), 0 14px 36px -26px rgba(0, 0, 0, .8);
+  color: var(--orbit-text);
+}
+.pm-content .portfolio-summary strong { color: var(--orbit-ice); }
+.pm-content .portfolio-summary .text-link { color: var(--orbit-ice); }
+.pm-content .pill.red { background: var(--orbit-risk-bg); color: var(--orbit-risk); box-shadow: inset 0 0 0 1px rgba(255, 154, 134, .32); }
+.pm-content .pill.amber { background: var(--orbit-warn-bg); color: var(--orbit-warn); box-shadow: inset 0 0 0 1px rgba(242, 201, 125, .3); }
+.pm-content .pill.green { background: var(--orbit-ok-bg); color: var(--orbit-ok); box-shadow: inset 0 0 0 1px rgba(127, 224, 180, .28); }
+.pm-content .pill.teal, .pm-content .pill.blue { background: rgba(143, 200, 255, .13); color: var(--orbit-ice); }
+.pm-content .project-results .pill.outline { background: rgba(143, 200, 255, .08); color: var(--orbit-muted); }
+.pm-content .quality-row + .quality-row, .pm-content .quality-row { border-color: var(--orbit-line); }
+.pm-content .quality-row .text-link { color: var(--orbit-text); }
+.pm-content .project-card > small { border-top-color: var(--orbit-line); }
+.pm-content .project-card .project-brief > div { border-left: 1px solid var(--orbit-line); padding-left: 12px; }
+.pm-content .card.inbox-highest {
+  background: linear-gradient(150deg, rgba(58, 30, 38, .62), rgba(12, 26, 48, .9));
+  border-color: rgba(255, 154, 134, .34);
+  box-shadow: 0 16px 44px -28px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 180, 160, .12);
+}
+.pm-content .inbox-highest > header { border-bottom-color: rgba(255, 154, 134, .22); }
+.pm-content .inbox-highest h2 { color: var(--orbit-risk); }
+
+/* ── 我的待办：分组、状态筛选、任务行与办理动作 ── */
+.pm-content .inbox-filters, .pm-content .inbox-alert {
+  background: linear-gradient(155deg, rgba(16, 38, 68, .82), rgba(8, 22, 42, .8));
+  border: 1px solid var(--orbit-line); border-radius: var(--pm-panel-radius, 8px);
+  box-shadow: inset 0 1px 0 rgba(160, 205, 255, .08);
+}
+.pm-content .inbox-page .todo-project-head {
+  background: linear-gradient(90deg, rgba(20, 45, 78, .9), rgba(10, 24, 44, .9));
+  border-bottom: 1px solid var(--orbit-line); box-shadow: inset 3px 0 var(--orbit-ice);
+}
+.pm-content .inbox-page .todo-project-head h2 { color: var(--orbit-text); }
+.pm-content .todo-row + .todo-row { border-top-color: var(--orbit-line); }
+.pm-content .todo-copy h3 { color: var(--orbit-text); }
+.pm-content .inbox-heading p, .pm-content .inbox-guide, .pm-content .todo-meta,
+.pm-content .todo-count-label, .pm-content .inbox-selects label { color: var(--orbit-faint); }
+.pm-content .todo-date { color: var(--orbit-ice); }
+.pm-content .inbox-status button { color: var(--orbit-muted); }
+.pm-content .inbox-status button:hover { background: rgba(143, 200, 255, .08); }
+.pm-content .inbox-status button[aria-pressed=true] {
+  background: rgba(143, 200, 255, .16); color: var(--orbit-ice); border-color: rgba(143, 200, 255, .4);
+}
+.pm-content .inbox-page :is(button, select, summary):focus-visible { outline-color: var(--orbit-ice); }
+.pm-content .todo-actions .btn {
+  background: linear-gradient(100deg, #7dc2ff, #4d9de4); color: #07182c; border-color: var(--orbit-ice);
+  box-shadow: 0 8px 24px -12px rgba(106, 181, 238, .55);
+}
+.pm-content .todo-actions .btn:not(:disabled):hover { background: var(--orbit-ice); }
+.pm-content .todo-actions .text-link { color: var(--orbit-ice); }
+.pm-content .inbox-highest .text-link, .pm-content .inbox-status button[aria-pressed=true] { font-weight: 650; }
+
+/* ── 标题层级与分区：让阶段、进展、风险在长页面中更先被看到 ── */
+.pm-content :is(.project-results, .overview-bottom, .inbox-page) h2,
+.pm-content .card-head h2, .pm-content .stage-heading h2 { letter-spacing: -.01em; }
+.pm-content .project-title h1 { color: var(--orbit-text); }
+.pm-content .project-title > span { color: var(--orbit-faint); }
+.pm-content .project-todo-line .text-link { color: var(--orbit-ice); }
+.pm-content .engine-banner { background: rgba(77, 157, 228, .12); border-color: var(--orbit-line); }
+.pm-content .engine-status { color: var(--orbit-ice); }
+.pm-content .activity-dot, .pm-content .timeline-item:before { background: var(--orbit-glow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-content :is(.btn, .progress span, .stage-tile, .card) { transition: none; }
+}

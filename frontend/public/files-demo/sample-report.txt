@@ -1,0 +1,2 @@
+UITestPlatform 下载演示文件（US-RECORD-03 E2E 载体）。
+用途：file-demo.html 的「下载报告文件」链接源；回放断言文件名 sample-report.txt。

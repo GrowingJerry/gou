@@ -1,0 +1,57 @@
+# ---- Python ----
+/work/
+/outputs/
+*.sqlite3
+/releases/
+.venv/
+*.pyc
+__pycache__/
+
+# ---- 环境变量（含密钥，严禁入库） ----
+.env
+
+# ---- 运行期产物 ----
+clients/
+archive/
+agent_packages/*
+!agent_packages/.gitkeep
+!agent_packages/release.json
+*.log
+screenshot.png
+
+# REPORT_ROOT（HTML 报告落盘；前导 / 锚定仓库根，避免误伤 client_runtime/reports 的 .gitkeep 规则）
+/reports/
+
+# 客户端运行期报告与截图（保留 .gitkeep）
+backend/client_runtime/reports/*
+!backend/client_runtime/reports/.gitkeep
+
+# 客户端步骤文案缓存（运行期由映射端点覆写；版本落后即失效，严禁入库/打包）
+backend/client_runtime/.step_labels_cache.json
+
+# E2E 验收截图（每次运行重新生成）
+backend/tests/e2e/artifacts/
+
+# 验证脚本截图产物（非代码引用的运行目录）
+backend/screenshots/
+
+# ---- 前端 ----
+node_modules/
+dist/
+
+# ---- IDE ----
+.vscode/
+.idea/
+
+# 开发库（P0 误跟踪，P1 修正）
+backend/db.sqlite3
+
+# WAL/SHM 日志文件
+backend/db.sqlite3-*
+
+# 旧项目数据库（冻结红线，不入库）
+/db.sqlite3
+
+# 散落笔记/图片不入库（ENV-02 审核卫生项）
+docs/1.md
+docs/IMG_*.jpg

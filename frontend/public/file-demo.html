@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>文件上传/下载演示页（US-RECORD-03）</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f5f7fa; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; font-size: 15px; color: #303133; }
+    button, a.btn { padding: 8px 16px; background: #409eff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+    a.dl { background: #67c23a; }
+    .hint { color: #909399; font-size: 12px; margin-top: 8px; }
+    .result { color: #67c23a; font-weight: 600; margin-top: 8px; min-height: 20px; }
+    input[type=file] { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>① 单文件上传（裸 input）</h2>
+    <input type="file" id="file-single">
+    <div class="result" id="r1"></div>
+  </div>
+  <div class="card">
+    <h2>② 多文件上传（multiple）</h2>
+    <input type="file" id="file-multi" multiple>
+    <div class="result" id="r2"></div>
+  </div>
+  <div class="card">
+    <h2>③ 组件封装上传（隐藏 input + 自定义按钮）</h2>
+    <button id="wrap-btn">选择文件</button>
+    <input type="file" id="file-wrapped" style="display: none;">
+    <div class="result" id="r3"></div>
+    <div class="hint">模拟 el-upload 封装形态：定位应落在隐藏的真实 file input 上</div>
+  </div>
+  <div class="card">
+    <h2>④ 文件下载</h2>
+    <a class="btn dl" id="dl-link" href="/files-demo/sample-report.txt" download="sample-report.txt">下载报告文件</a>
+    <div class="hint">点击触发浏览器下载，应录为「下载断言」步骤（触发点击被吸收）</div>
+  </div>
+  <script>
+    document.getElementById('file-single').addEventListener('change', function (e) {
+      document.getElementById('r1').textContent = '已选择: ' + e.target.files[0].name;
+    });
+    document.getElementById('file-multi').addEventListener('change', function (e) {
+      var names = [];
+      for (var i = 0; i < e.target.files.length; i++) names.push(e.target.files[i].name);
+      document.getElementById('r2').textContent = '已选择 ' + names.length + ' 个: ' + names.join(', ');
+    });
+    document.getElementById('wrap-btn').addEventListener('click', function () {
+      document.getElementById('file-wrapped').click();
+    });
+    document.getElementById('file-wrapped').addEventListener('change', function (e) {
+      document.getElementById('r3').textContent = '已选择: ' + e.target.files[0].name;
+    });
+  </script>
+</body>
+</html>

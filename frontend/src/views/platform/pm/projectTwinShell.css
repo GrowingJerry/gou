@@ -1,0 +1,102 @@
+.pm-shell:has(.pm-twin-detail),
+.pm-shell:has(.pm-twin-detail) > .platform-main {
+  background-color: var(--ui-canvas);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome {
+  color: var(--ui-text);
+  --ui-shadow: none;
+  --ui-chrome-bg: var(--ui-surface);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .sidebar {
+  background: var(--ui-canvas);
+  scrollbar-color: var(--ui-control-line) transparent;
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .brand-mark {
+  color: var(--ui-primary);
+  background: var(--ui-tint);
+  border: 1px solid var(--ui-line);
+  box-shadow: none;
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .brand small {
+  color: var(--ui-muted);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .workspace {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .dot {
+  box-shadow: none;
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .nav-item {
+  color: var(--ui-text);
+  transition: color .15s, background-color .15s;
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .nav-item:hover {
+  color: var(--ui-text);
+  background: var(--ui-subtle);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .nav-item.active {
+  color: var(--ui-primary);
+  background: var(--ui-tint);
+  box-shadow: inset 2px 0 var(--ui-primary);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .side-footer {
+  background: var(--ui-canvas);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .breadcrumb > b:last-child {
+  color: var(--ui-text);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .topbar .role-button {
+  color: var(--ui-text);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .role-button:hover,
+.pm-shell:has(.pm-twin-detail) .pm-chrome .side-footer:hover {
+  background: var(--ui-subtle);
+}
+
+.pm-shell:has(.pm-twin-detail) .pm-chrome .avatar {
+  border: 1px solid var(--ui-control-line);
+}
+
+.pm-shell:has(.pm-twin-detail) :is(.platform-skip, .pm-chrome a, .pm-chrome button):focus-visible {
+  outline-color: var(--ui-keyboard-focus);
+}
+
+.pm-shell:has(.pm-twin-detail) .platform-skip {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+}
+
+body:has(.pm-twin-detail) .el-popper:has(.el-dropdown-menu) {
+  --el-bg-color-overlay: var(--ui-surface);
+  --el-border-color-light: var(--ui-line);
+  --el-border-color-lighter: var(--ui-line);
+  --el-dropdown-menuItem-hover-fill: var(--ui-tint);
+  --el-dropdown-menuItem-hover-color: var(--ui-primary);
+  --el-dropdown-menu-box-shadow: var(--ui-shadow-raised);
+  --el-color-primary: var(--ui-primary);
+  --el-color-primary-light-9: var(--ui-tint);
+  --el-text-color-regular: var(--ui-text);
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-shell:has(.pm-twin-detail) .pm-chrome :is(.sidebar, .nav-item, .btn) {
+    transition: none;
+  }
+}

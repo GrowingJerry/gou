@@ -1,0 +1,135 @@
+/* 平台与文档助手原站共用，选择器也适用于挂在 body 下的表单和浮层。 */
+:root, html.dark, html[data-theme] {
+  --el-font-family: var(--ui-font);
+  --el-bg-color: var(--ui-surface);
+  --el-bg-color-page: var(--ui-canvas);
+  --el-bg-color-overlay: var(--ui-surface);
+  --el-fill-color-blank: var(--ui-surface);
+  --el-fill-color-light: var(--ui-subtle);
+  --el-fill-color-lighter: var(--ui-subtle);
+  --el-text-color-primary: var(--ui-text);
+  --el-text-color-regular: var(--ui-text);
+  --el-text-color-secondary: var(--ui-muted);
+  --el-text-color-placeholder: var(--ui-muted);
+  --el-text-color-disabled: var(--ui-muted);
+  --el-disabled-bg-color: var(--ui-subtle);
+  --el-disabled-border-color: var(--ui-line);
+  --el-disabled-text-color: var(--ui-muted);
+  --el-border-color: var(--ui-line);
+  --el-border-color-light: var(--ui-hairline);
+  --el-border-color-lighter: var(--ui-hairline);
+  --el-border-color-hover: var(--ui-primary);
+  --el-border-radius-base: var(--ui-input-radius);
+  --el-color-primary: var(--ui-primary);
+  --el-color-primary-light-3: color-mix(in srgb, var(--ui-primary) 75%, var(--ui-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--ui-primary) 30%, var(--ui-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--ui-primary) 18%, var(--ui-surface));
+  --el-color-primary-light-9: var(--ui-tint);
+  --el-color-primary-dark-2: var(--ui-primary-hover);
+  --el-color-success: var(--ui-success);
+  --el-color-success-light-3: color-mix(in srgb, var(--ui-success) 75%, var(--ui-surface));
+  --el-color-success-light-5: color-mix(in srgb, var(--ui-success) 55%, var(--ui-surface));
+  --el-color-success-light-7: color-mix(in srgb, var(--ui-success) 30%, var(--ui-surface));
+  --el-color-success-light-8: color-mix(in srgb, var(--ui-success) 18%, var(--ui-surface));
+  --el-color-success-light-9: var(--ui-success-bg);
+  --el-color-success-dark-2: color-mix(in srgb, var(--ui-success) 85%, var(--ui-text));
+  --el-color-warning: var(--ui-warning);
+  --el-color-warning-light-3: color-mix(in srgb, var(--ui-warning) 75%, var(--ui-surface));
+  --el-color-warning-light-5: color-mix(in srgb, var(--ui-warning) 55%, var(--ui-surface));
+  --el-color-warning-light-7: color-mix(in srgb, var(--ui-warning) 30%, var(--ui-surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface));
+  --el-color-warning-light-9: var(--ui-warning-bg);
+  --el-color-warning-dark-2: color-mix(in srgb, var(--ui-warning) 85%, var(--ui-text));
+  --el-color-danger: var(--ui-danger);
+  --el-color-danger-light-3: color-mix(in srgb, var(--ui-danger) 75%, var(--ui-surface));
+  --el-color-danger-light-5: color-mix(in srgb, var(--ui-danger) 55%, var(--ui-surface));
+  --el-color-danger-light-7: color-mix(in srgb, var(--ui-danger) 30%, var(--ui-surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--ui-danger) 18%, var(--ui-surface));
+  --el-color-danger-light-9: var(--ui-danger-bg);
+  --el-color-danger-dark-2: color-mix(in srgb, var(--ui-danger) 85%, var(--ui-text));
+  --el-color-info: var(--ui-info);
+  --el-color-info-light-3: color-mix(in srgb, var(--ui-info) 75%, var(--ui-surface));
+  --el-color-info-light-5: color-mix(in srgb, var(--ui-info) 55%, var(--ui-surface));
+  --el-color-info-light-7: color-mix(in srgb, var(--ui-info) 30%, var(--ui-surface));
+  --el-color-info-light-8: color-mix(in srgb, var(--ui-info) 18%, var(--ui-surface));
+  --el-color-info-light-9: var(--ui-info-bg);
+  --el-color-info-dark-2: color-mix(in srgb, var(--ui-info) 85%, var(--ui-text));
+  --el-color-error: var(--el-color-danger);
+  --el-color-error-light-9: var(--el-color-danger-light-9);
+}
+
+.el-button { --el-border-color: var(--ui-control-line); }
+.el-button:where(:not(.is-circle, .is-round, .is-link, .is-text)) {
+  border-radius: var(--ui-radius);
+}
+.el-button:focus-visible {
+  --el-button-outline-color: var(--ui-keyboard-focus);
+}
+:is(.el-button--primary, .el-button--success, .el-button--warning, .el-button--danger, .el-button--info):not(.is-link, .is-text, .is-dashed) {
+  --el-button-hover-text-color: var(--ui-on-primary);
+  --el-button-active-text-color: var(--ui-on-primary);
+}
+:is(.el-button--primary, .el-button--success, .el-button--warning, .el-button--danger, .el-button--info):not(.is-plain, .is-link, .is-text, .is-dashed) {
+  --el-button-text-color: var(--ui-on-primary);
+  --el-button-hover-bg-color: var(--el-button-active-bg-color);
+  --el-button-hover-border-color: var(--el-button-active-border-color);
+}
+.el-button.is-link {
+  --el-button-hover-link-text-color: var(--el-button-active-color);
+}
+.el-button.is-disabled {
+  --el-button-disabled-text-color: var(--ui-muted);
+  --el-button-disabled-bg-color: var(--ui-subtle);
+  --el-button-disabled-border-color: var(--ui-line);
+}
+
+.el-input, .el-textarea {
+  --el-input-border-color: var(--ui-control-line);
+  --el-input-hover-border-color: var(--ui-primary);
+  --el-input-focus-border-color: var(--ui-keyboard-focus);
+}
+.el-select__wrapper, .el-date-editor.el-input__wrapper {
+  --el-border-color: var(--ui-control-line);
+}
+.el-input__wrapper:has(:focus-visible), .el-select__wrapper:has(:focus-visible),
+.el-textarea__inner:focus-visible {
+  outline: 2px solid var(--ui-keyboard-focus);
+  outline-offset: 2px;
+}
+.el-pagination.is-background :is(.btn-prev, .btn-next, .el-pager li).is-active:not(.is-disabled, :disabled) {
+  color: var(--ui-on-primary);
+}
+.el-checkbox {
+  --el-checkbox-input-border: 1px solid var(--ui-control-line);
+  --el-checkbox-checked-icon-color: var(--ui-on-primary);
+}
+.el-radio { --el-radio-input-border-color: var(--ui-control-line); }
+.el-radio__input.is-checked:not(.is-disabled) .el-radio__inner::after { background-color: var(--ui-on-primary); }
+.el-radio-button { --el-radio-button-checked-text-color: var(--ui-on-primary); }
+.el-switch.is-checked .el-switch__action { background-color: var(--ui-on-primary); }
+
+.el-dialog {
+  --el-dialog-border-radius: var(--ui-dialog-radius);
+  --el-dialog-box-shadow: var(--ui-overlay-shadow);
+}
+.el-dialog:not(.is-fullscreen) { max-width: calc(100% - 32px); }
+.el-message-box {
+  --el-messagebox-border-radius: var(--ui-dialog-radius);
+  --el-messagebox-box-shadow: var(--ui-overlay-shadow);
+  max-width: min(var(--el-messagebox-width), calc(100% - 32px));
+}
+.el-drawer { max-width: 100%; box-shadow: var(--ui-overlay-shadow); }
+.el-dialog__title, .el-message-box__title, .el-drawer__title {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.el-overlay { background-color: var(--ui-scrim); }
+
+@media (forced-colors: active) {
+  .el-input__wrapper, .el-textarea__inner, .el-select__wrapper {
+    outline: 1px solid CanvasText;
+  }
+  .el-input__wrapper:has(:focus-visible), .el-select__wrapper:has(:focus-visible),
+  .el-textarea__inner:focus-visible { outline: 2px solid Highlight; }
+}

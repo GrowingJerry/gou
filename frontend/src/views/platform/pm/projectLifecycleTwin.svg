@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 350" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <style>
+    .station:not(:target) { filter: brightness(.70); }
+    .station-light { display: none; }
+    g:target > .station-light { display: inline; }
+  </style>
+  <defs>
+    <radialGradient id="active-spill"><stop stop-color="#b8f3fa" stop-opacity=".85"/><stop offset=".25" stop-color="#81e3f0" stop-opacity=".65"/><stop offset=".63" stop-color="#187c97" stop-opacity=".32"/><stop offset="1" stop-color="#187c97" stop-opacity="0"/></radialGradient>
+    <linearGradient id="illuminated" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".92"/><stop offset=".28" stop-color="#b8f3fa" stop-opacity=".6"/><stop offset=".7" stop-color="#187c97" stop-opacity=".58"/><stop offset="1" stop-color="#81e3f0" stop-opacity=".86"/></linearGradient>
+    <g id="underlight"><ellipse cy="1" rx="82" ry="31" fill="url(#active-spill)"/><path d="m-60 0 12 4m30 9 23 7 28-11m14-5 12-5m-84-12 18-8 22 7" stroke="#81e3f0" stroke-width="1.25"/></g>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#779dce"/><stop offset=".48" stop-color="#345b8b"/><stop offset="1" stop-color="#345b8b"/></linearGradient>
+    <linearGradient id="left" x2=".85" y2="1"><stop stop-color="#b6d2ff"/><stop offset="1" stop-color="#345b8b"/></linearGradient>
+    <linearGradient id="right" x2="1" y2=".6"><stop stop-color="#779dce"/><stop offset="1" stop-color="#354f72"/></linearGradient>
+    <linearGradient id="roof" x2="1" y2="1"><stop stop-color="#dfeaff"/><stop offset=".3" stop-color="#c9dcf9"/><stop offset=".68" stop-color="#a4c4ef"/><stop offset="1" stop-color="#c9dcf9"/></linearGradient>
+    <linearGradient id="glass" x2=".92" y2="1"><stop stop-color="#eaf1ff"/><stop offset=".2" stop-color="#c9dcf9"/><stop offset=".48" stop-color="#a4c4ef"/><stop offset=".8" stop-color="#779dce"/><stop offset="1" stop-color="#c9dcf9"/></linearGradient>
+    <linearGradient id="glassSide" x2="1" y2=".88"><stop stop-color="#b6d2ff"/><stop offset=".45" stop-color="#779dce"/><stop offset="1" stop-color="#c9dcf9"/></linearGradient>
+    <linearGradient id="tube" x2="1" y2="0"><stop stop-color="#345b8b"/><stop offset=".2" stop-color="#a4c4ef"/><stop offset=".52" stop-color="#dfeaff"/><stop offset=".74" stop-color="#a4c4ef"/><stop offset="1" stop-color="#345b8b"/></linearGradient>
+    <linearGradient id="gate" x2="1" y2=".95"><stop stop-color="#eaf1ff"/><stop offset=".52" stop-color="#c9dcf9"/><stop offset="1" stop-color="#779dce"/></linearGradient>
+    <radialGradient id="ambience"><stop stop-color="#c9dcf9" stop-opacity=".28"/><stop offset=".65" stop-color="#779dce" stop-opacity=".18"/><stop offset="1" stop-color="#345b8b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="contact"><stop stop-color="#354f72" stop-opacity=".88"/><stop offset=".63" stop-color="#354f72" stop-opacity=".65"/><stop offset="1" stop-color="#354f72" stop-opacity="0"/></radialGradient>
+    <linearGradient id="light-sweep" x1=".14" y1="0" x2=".91" y2="1"><stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".25" stop-color="#dfeaff" stop-opacity=".07"/><stop offset=".7" stop-color="#b6d2ff" stop-opacity="0"/><stop offset="1" stop-color="#c9dcf9" stop-opacity=".15"/></linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#c9dcf9"/><stop offset=".22" stop-color="#a4c4ef"/><stop offset=".6" stop-color="#c9dcf9"/><stop offset="1" stop-color="#779dce"/></linearGradient>
+    <pattern id="grain" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M.8 4h.55m4-2.9h.4" stroke="#ffffff" opacity=".13" stroke-width=".56"/></pattern>
+    <g id="bearing"><ellipse rx="8.2" ry="3.5" fill="#345b8b" stroke="#b6d2ff" stroke-width=".85"/><ellipse cy="-.62" rx="5.5" ry="1.97" fill="#c9dcf9"/><path d="m-2 0 3.8-.65" stroke="#779dce" stroke-width="1"/></g>
+    <g id="socket"><path d="m-7 0 5.8-2.6 8 2.1-5.9 2.6Z" fill="#345b8b" stroke="#c9dcf9" stroke-width=".85"/><path d="m-3.2 0 2.7-1.2 3.5.85-2.8 1.2Z" fill="#dfeaff"/></g>
+    <pattern id="grid" width="56" height="22" patternUnits="userSpaceOnUse"><path d="M0 11 28 0 56 11 28 22Z" stroke="#dfeaff" opacity=".23" stroke-width=".58"/></pattern>
+    <pattern id="jets" width="9" height="12" patternUnits="userSpaceOnUse" patternTransform="skewY(17)"><path d="M2 0v12" stroke="#c9dcf9" opacity=".68" stroke-width="2"/></pattern>
+    <clipPath id="board-clip"><use href="#board"/></clipPath>
+    <path id="board" d="m22 209 11-7L343 73l11-3 12 1 437 98 15 7-5 7-310 137-14 3-13-1L32 218Z"/>
+    <path id="requirements-development" d="M227 221 279 236 329 215 305 208 364 183 350 179 374 168"/>
+    <path id="development-testing" d="M374 168 412 152 490 172 451 189 500 202 475 213 521 225"/>
+    <path id="testing-acceptance" d="M521 225 575 240 609 225 572 215 634 189 646 192 669 183"/>
+    <g id="circuit"><use href="#requirements-development"/><use href="#development-testing"/><use href="#testing-acceptance"/></g>
+    <g id="via"><ellipse rx="3.3" ry="1.3" fill="#354f72" stroke="#eaf1ff" stroke-width=".8"/><ellipse rx="1" ry=".5" fill="#ffffff"/></g>
+    <g id="chip"><path d="m-11 0 10-4 14 4-10 5Z" fill="#a4c4ef" stroke="#c9dcf9" stroke-width=".65"/><path d="m-11 0 14 5v4l-14-5Z" fill="#779dce" stroke="#b6d2ff" stroke-width=".65"/><path d="m3 5 10-5v4L3 9Z" fill="#345b8b" stroke="#b6d2ff" stroke-width=".65"/><path d="m-8 5-2 1m5 0-2 1m5 0-2 1m5 0-2 1" stroke="#dfeaff" stroke-width=".8"/></g>
+    <g id="module"><path d="m-42 0 39-16 45 14-39 17Z" fill="url(#roof)" stroke="#dfeaff"/><path d="m-42 0 45 15v7l-45-15Z" fill="url(#left)" stroke="#c9dcf9"/><path d="m3 15 39-17v7L3 22Z" fill="url(#right)" stroke="#b6d2ff"/><path d="m-39 1 42 13L38 0m-76 6 39 13m4 0 34-15" stroke="#eaf1ff" stroke-width=".7"/></g>
+    <g id="plinth"><ellipse cx="8" cy="2" rx="65" ry="24" fill="url(#contact)"/><path d="m-55 0 50-21L55-3 5 18Z" fill="#345b8b" stroke="#b6d2ff"/><path d="m-50 0 45-18L50-3 5 15Z" stroke="#dfeaff" stroke-dasharray="3 4" stroke-width=".8"/><use href="#module" transform="translate(0,-8)"/><use href="#module" transform="translate(0,-13) scale(.92)"/><path d="m-35-1 9 3m2 .7 3 1m37 2.4 7-3m3-1.3 3-1.4" stroke="#ffffff" stroke-width="1.35"/><path d="m-37 4 7 2m.8 2.8 8 2.8m24 4.8 14-5.5" stroke="#345b8b" stroke-width="2"/></g>
+    <g id="blade"><path d="m-18 0 17-7 20 6-16 7Z" fill="url(#roof)" stroke="#eaf1ff" stroke-width=".8"/><path d="m-18 0 21 6v32l-21-7Z" fill="url(#left)" stroke="#c9dcf9" stroke-width=".8"/><path d="m3 6 16-7v33L3 38Z" fill="url(#right)" stroke="#c9dcf9" stroke-width=".8"/><path d="m-14 6 13 4m-13 3 13 4m-13 3 13 4m-13 3 13 4" stroke="#354f72" stroke-width="2.7"/><path d="m-12 6.5 4 1.3m-4 5.7 7 2m-7 5 3 1m-3 6 5 2" stroke="#eaf1ff" stroke-width="1"/><path d="m8 7 6-2m-6 7 6-2m-6 7 6-2m-6 7 6-2m-6 7 6-2" stroke="#c9dcf9" stroke-width="1.1"/></g>
+    <g id="ringbase"><path d="M-26 0v9c0 11 52 11 52 0V0" fill="url(#tube)" stroke="#dfeaff" stroke-width=".8"/><ellipse rx="26" ry="9.5" fill="#a4c4ef" stroke="#eaf1ff" stroke-width=".8"/><ellipse rx="18" ry="6.5" stroke="#c9dcf9" stroke-width=".9"/></g>
+    <g id="etched"><path d="m0 0 24-10 23 7 29-12-13-4 19-8m-79 32 22-9 22 7 36-15-13-4 12-5m-61 36 13-6 27 8 13-5m-10 8 19-8 18 5 9-4" stroke="#b6d2ff" stroke-width=".85"/><use href="#via" x="82" y="-27"/><use href="#via" x="83" y="-21"/><use href="#via" x="119" y="12"/></g>
+  </defs>
+  <ellipse cx="432" cy="181" rx="399" ry="169" fill="url(#ambience)"/>
+  <g stroke="#b6d2ff" stroke-width=".8" opacity=".65">
+    <path d="m59 173 65-27m-35 15 4 2m-34 7 5 2m176-63 56-23m-14 4 5 2m220-17 73 18m-49-14 1 5m199 199 58-26m-26 9 2 4m-81 19 6-3m-554-32 89 26m-25-10-1 4"/>
+    <path d="m100 225 377 111 330-142" stroke-dasharray="2 7" opacity=".64"/>
+  </g>
+  <ellipse cx="424" cy="222" rx="390" ry="102" fill="url(#contact)" opacity=".68"/><use href="#board" transform="translate(0,12)" fill="#354f72" stroke="#a4c4ef"/>
+  <path d="m22 209 10 9 444 104 13 1 14-3 310-137 5-7v12l-5 7-310 137-14 3-13-1L32 230l-10-9Z" fill="#345b8b" stroke="#a4c4ef"/>
+  <path d="m23 216 12 8 440 103 14 2 14-3 310-137" stroke="url(#bevel)" opacity=".97"/>
+  <path d="m26 220 450 110 13 1 14-3 307-134" stroke="#b6d2ff" stroke-width="1.2"/>
+  <path d="m37 220 437 102v10L37 229Z" fill="url(#jets)" opacity=".55"/>
+  <use href="#board" fill="url(#top)" stroke="#c9dcf9" stroke-width="1.4"/>
+  <use href="#board" fill="url(#light-sweep)"/>
+  <use href="#board" fill="url(#grid)"/>
+  <use href="#board" fill="url(#grain)"/>
+  <g clip-path="url(#board-clip)" stroke="#b6d2ff" opacity=".64" stroke-width=".9">
+    <path d="m31 209 28-11 43 11 18-8m-66 11 24-10 14 4m191-106 17-7 78 19 28-12m-122 6 15-6 65 15m212-5 50 12 22-9m-56 1 20 5m135 41 28 7-16 7m-334 107 35 8 31-14m-63 13 32 8 24-10"/>
+    <path d="m339 87 12-5 20 5m394 87 17 4-14 6m-340 111 38 9m24 1 24-10m-407-72 30 7" stroke="#eaf1ff" stroke-width="1.35"/>
+    <path d="m143 222 32 8m136 41 33 8m201 1 22-10m75-32 34-15" stroke="#dfeaff" stroke-width="3" stroke-dasharray="1.2 4.3"/>
+  </g>
+  <path d="m37 209 309-128 15-2 434 96-3 4-294 132-12 2Z" stroke="#c9dcf9" stroke-width=".85"/>
+  <path d="m49 208 299-124 14-2 422 94-287 130-12 2Z" stroke="#b6d2ff" stroke-width=".7" stroke-dasharray="4.3 3.2"/>
+  <g opacity=".67"><use href="#etched" transform="translate(94 204)"/><use href="#etched" transform="translate(209 167) scale(.8)"/><use href="#etched" transform="translate(448 130)"/><use href="#etched" transform="translate(350 249)"/><use href="#etched" transform="translate(459 274)"/><use href="#etched" transform="translate(557 171) scale(.85)"/><use href="#etched" transform="translate(652 203) scale(.72)"/></g>
+  <g><use href="#bearing" x="68" y="207"/><use href="#bearing" x="356" y="91"/><use href="#bearing" x="767" y="177"/><use href="#bearing" x="486" y="296"/></g>
+  <g><use href="#chip" x="185" y="172"/><use href="#chip" x="207" y="162"/><use href="#chip" x="466" y="128"/><use href="#chip" x="491" y="135"/><use href="#chip" x="415" y="265"/><use href="#chip" x="431" y="261"/><use href="#chip" x="570" y="238"/><use href="#chip" x="696" y="184"/></g>
+  <g transform="translate(0,2)" stroke="#eaf1ff" stroke-width=".9" opacity=".4"><use href="#circuit"/></g>
+  <use href="#circuit" stroke="#345b8b" stroke-width="5.5"/>
+  <use href="#circuit" stroke="#c9dcf9" stroke-width="1.65"/>
+  <g stroke="#eaf1ff" stroke-width=".75" opacity=".75" transform="translate(0,3.2)"><use href="#circuit"/></g>
+  <g><use href="#socket" x="279" y="236"/><use href="#socket" x="412" y="152"/><use href="#socket" x="575" y="240"/></g>
+  <g id="development" class="station" transform="translate(374 168)">
+    <g class="station-light"><use href="#underlight"/></g>
+    <use href="#plinth"/>
+    <path d="m-30-17 39-16 23 6-38 17Z" fill="#779dce" stroke="#dfeaff" stroke-width=".8"/>
+    <g transform="translate(12 -102)"><use href="#blade" y="33"/><use href="#blade"/><path d="m-10-1 8-3 11 3-8 3Z" stroke="#ffffff" stroke-width=".7"/></g>
+    <g transform="translate(-18 -78) scale(.76 .89)"><use href="#blade" y="35"/><use href="#blade"/></g>
+    <g transform="translate(3 -66) scale(.68 .7)"><use href="#blade" y="30"/><use href="#blade"/></g>
+    <g stroke="#ffffff" stroke-width=".8" opacity=".78"><path d="m-13-80 4 1m15-23 7-3m1 3 5-2m-26 41 4 1.2m1 23 8 2.5"/></g>
+    <g class="station-light"><path d="m-6-102 21 6v32l-21-7Z M-6-69l21 6v32l-21-7Z" fill="url(#illuminated)" fill-opacity=".66" stroke="#b8f3fa"/><path d="m15-96 16-7v33l-16 6m-2-45 18 6-16 7-21-6Z" fill="#81e3f0" fill-opacity=".6" stroke="#b8f3fa"/><path d="m-31-78 16 5v27l-16-5Z" fill="#81e3f0" fill-opacity=".55" stroke="#b8f3fa"/><path d="m-2-95 11 3m-11 4 11 3m-11 4 11 3m-11 4 11 3m-26 8 8 3m-8 4 8 2m14-13 9 3m-9 4 9 2" stroke="#ffffff" stroke-width="1.2"/></g>
+  </g>
+  <g id="acceptance" class="station" transform="translate(669 183)">
+    <g class="station-light"><use href="#underlight"/></g>
+    <use href="#plinth"/>
+    <path d="m-26-16 1-51 8-4 9 3v46l32-14v-44l9-4 8 3v60l-57 24Z" fill="#345b8b" stroke="#c9dcf9"/>
+    <path d="m-26-16 1-51 13 4v52Z" fill="url(#left)" stroke="#dfeaff"/>
+    <path d="m-12-63 53-24v64l-12 5v-49l-29 13v47l-12 5Z" fill="url(#gate)" stroke="#ffffff"/>
+    <path d="m-25-67 53-24 13 4-53 24Z" fill="#eaf1ff" stroke="#ffffff"/>
+    <path d="m-9-56 44-19v49m-31-27v41" stroke="#eaf1ff" stroke-width="1.5"/>
+    <path d="m-23-56 7 2m-7 4 7 2m-7 4 7 2m-7 4 7 2m43-41 6-2m-6 6 6-2" stroke="#eaf1ff" stroke-width="1" opacity=".65"/>
+    <path d="m3-46 25-11v30L3-16Z" fill="#dfeaff" opacity=".19"/>
+    <path d="m5-38 20-9m-17 15 14-6m-12 11 10-5" stroke="#eaf1ff" opacity=".65" stroke-width="1"/>
+    <g class="station-light"><path d="m-12-63 53-24v64l-12 5v-49l-29 13v47l-12 5Z" fill="url(#illuminated)" stroke="#b8f3fa" stroke-width="1.4"/><path d="m-25-67 53-24 13 4-53 24Z" fill="#b8f3fa" fill-opacity=".72" stroke="#ffffff"/><path d="m3-46 25-11v30L3-16Z" fill="#81e3f0" fill-opacity=".25"/><path d="m5-38 20-9m-17 15 14-6m-12 11 10-5" stroke="#b8f3fa" stroke-width="1.4"/></g>
+  </g>
+  <g id="requirement" class="station" transform="translate(227 221)">
+    <g class="station-light"><use href="#underlight"/></g>
+    <use href="#plinth"/>
+    <path d="m-36-15 33-14 39 11L3-4Z" fill="#779dce" stroke="#dfeaff"/>
+    <path d="m-24-22 23 7 26-11-24-7Z" fill="#b6d2ff" stroke="#eaf1ff"/>
+    <path d="m-21-28 0-50 23 7v50Z" fill="url(#glass)" stroke="#eaf1ff" stroke-width="1.1"/>
+    <path d="m2-71 23-10v50L2-21Z" fill="url(#glassSide)" stroke="#eaf1ff" stroke-width="1.05"/>
+    <path d="m-21-78 23-10 23 7-23 10Z" fill="#dfeaff" stroke="#ffffff"/>
+    <path d="m-17-71 15 4v39m8-40 15-7v37" stroke="#ffffff" stroke-width=".9" opacity=".8"/>
+    <path d="m-14-62 10 3m-10 2 10 3m-10 2 7 2m-7 4 8 2m12-21 8-3m-8 8 7-3m-7 8 11-5m-11 10 5-2" stroke="#eaf1ff" stroke-width="1.3"/>
+    <path d="m-29-84 30-13 31 9L2-75Z" fill="#b6d2ff" fill-opacity=".48" stroke="#eaf1ff"/>
+    <path d="m-20-87 20-8 21 6-20 8Z" stroke="#dfeaff" stroke-width=".8"/>
+    <path d="M-27-83v4l28 8 29-12v-4" stroke="#dfeaff" stroke-width="1"/>
+    <g class="station-light"><path d="m-21-28 0-50 23 7v50Z" fill="url(#illuminated)" stroke="#b8f3fa" stroke-width="1.5"/><path d="m2-71 23-10v50L2-21Z" fill="#187c97" fill-opacity=".51" stroke="#b8f3fa" stroke-width="1.2"/><path d="m-21-78 23-10 23 7-23 10Z" fill="#b8f3fa" fill-opacity=".56" stroke="#ffffff"/><path d="m-29-84 30-13 31 9L2-75Z" stroke="#b8f3fa" stroke-width="1.4"/><path d="m-15-64 9 3m-9 4 9 3m-9 4 6 2m15-23 10-4m-10 10 7-3" stroke="#ffffff"/></g>
+  </g>
+  <g id="testing" class="station" transform="translate(521 225)">
+    <g class="station-light"><use href="#underlight"/></g>
+    <use href="#plinth"/>
+    <use href="#ringbase" y="-27"/><use href="#ringbase" y="-37"/><use href="#ringbase" y="-47"/>
+    <ellipse cy="-47" rx="13" ry="4.8" fill="#779dce" stroke="#eaf1ff"/>
+    <path d="M-6-47v-11l7-3 5 2v12l-6 3Z" fill="url(#glassSide)" stroke="#ffffff"/>
+    <g transform="translate(0 -66) rotate(-17)">
+      <ellipse rx="30" ry="15" stroke="#779dce" stroke-width="5.5"/>
+      <ellipse cy="-3" rx="30" ry="15" stroke="#eaf1ff" stroke-width="2.7"/>
+      <path d="M-30-3c0-9 16-15 30-15" stroke="#ffffff" stroke-width="2.2"/>
+      <ellipse cy="-3" rx="25" ry="12" stroke="#eaf1ff" opacity=".71"/>
+    </g>
+    <path d="M-13-34v3m6-2v3m6-2v3m6-4v3m6-5v3" stroke="#eaf1ff" stroke-width=".9"/>
+    <circle cy="-69" r="3" fill="#ffffff"/>
+    <g class="station-light"><path d="M-26-47v9c0 11 52 11 52 0v-9" fill="#81e3f0" fill-opacity=".5" stroke="#b8f3fa"/><ellipse cy="-47" rx="26" ry="9.5" fill="#81e3f0" fill-opacity=".32" stroke="#b8f3fa"/><g transform="translate(0 -66) rotate(-17)"><ellipse cy="-3" rx="30" ry="15" stroke="#b8f3fa" stroke-width="3"/><ellipse cy="-3" rx="25" ry="12" stroke="#81e3f0" stroke-width="1.7"/></g><path d="M-26-27c0 11 52 11 52 0m-52-10c0 11 52 11 52 0" stroke="#81e3f0" stroke-width="1.4"/><circle cy="-69" r="3" fill="#ffffff"/></g>
+  </g>
+</svg>

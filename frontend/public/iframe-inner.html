@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>iframe 内层页</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 16px; background: #ecf5ff; }
+    .row { margin-bottom: 12px; }
+    input, select { padding: 8px 10px; border: 1px solid #b3d8ff; border-radius: 4px; margin-right: 8px; font-size: 14px; }
+    button { padding: 8px 16px; background: #67c23a; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .label-text { font-size: 13px; color: #606266; margin-right: 6px; }
+    #ok { display: none; color: #67c23a; font-weight: 600; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <span class="label-text">内层表单</span>
+    <input id="inner-username" placeholder="iframe 内用户名">
+  </div>
+  <div class="row">
+    <input id="inner-password" type="password" placeholder="iframe 内密码" autocomplete="current-password">
+  </div>
+  <div class="row">
+    <button id="inner-login">iframe 内登录按钮</button>
+    <span id="ok">内层操作成功</span>
+  </div>
+  <script>
+    document.getElementById('inner-login').onclick = function () {
+      document.getElementById('ok').style.display = 'inline';
+    };
+  </script>
+</body>
+</html>

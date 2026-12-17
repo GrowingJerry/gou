@@ -1,0 +1,6 @@
+[
+  {"key": "requirement", "name": "需求阶段", "nodeName": "需求评审"},
+  {"key": "development", "name": "开发阶段", "nodeName": "开发完成"},
+  {"key": "testing", "name": "测试阶段", "nodeName": "测试完成"},
+  {"key": "acceptance", "name": "验收阶段", "nodeName": "验收签核"}
+]

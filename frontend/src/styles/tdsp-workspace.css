@@ -1,0 +1,74 @@
+/* TDSP 2.0 的业务组件、页面外壳和 Element Plus 都读取这些原生语义变量。 */
+html[data-theme] {
+  --font-sans: var(--ui-font);
+  --radius-control: var(--ui-radius);
+  --radius-input: var(--ui-input-radius);
+  --radius-dialog: var(--ui-dialog-radius);
+  --shadow-dialog: var(--ui-overlay-shadow);
+  --color-bg-canvas: var(--ui-canvas);
+  --color-bg-topbar: var(--ui-chrome-bg);
+  --color-bg-surface: var(--ui-surface);
+  --color-bg-surface-strong: var(--ui-surface);
+  --color-bg-subtle: var(--ui-subtle);
+  --color-bg-muted: var(--ui-line);
+  --color-bg-hover: var(--ui-tint);
+  --color-bg-row-hover: var(--ui-subtle);
+  --color-bg-selected: var(--ui-tint);
+  --color-text-primary: var(--ui-text);
+  --color-text-secondary: var(--ui-muted);
+  --color-text-tertiary: var(--ui-muted);
+  --color-text-placeholder: var(--ui-muted);
+  --color-text-disabled: var(--ui-muted);
+  --color-text-on-brand: var(--ui-on-primary);
+  --color-border-subtle: var(--ui-hairline);
+  --color-border-default: var(--ui-line);
+  --color-border-strong: var(--ui-control-line);
+  --color-border-input: var(--ui-control-line);
+  --color-border-input-hover: var(--ui-primary);
+  --color-border-focus: var(--ui-focus);
+  --color-brand-primary: var(--ui-primary);
+  --color-brand-hover: var(--ui-primary-hover);
+  --color-brand-active: var(--ui-primary-hover);
+  --color-brand-solid: var(--ui-primary);
+  --color-brand-solid-hover: var(--ui-primary-hover);
+  --color-brand-solid-active: var(--ui-primary-hover);
+  --color-brand-subtle: var(--ui-tint);
+  --color-brand-text: var(--ui-primary);
+  --color-brand-border: var(--ui-control-line);
+  --color-link: var(--ui-primary);
+  --color-link-hover: var(--ui-primary-hover);
+  --color-success: var(--ui-success);
+  --color-success-surface: var(--ui-success-bg);
+  --color-warning: var(--ui-warning);
+  --color-warning-surface: var(--ui-warning-bg);
+  --color-danger: var(--ui-danger);
+  --color-danger-surface: var(--ui-danger-bg);
+  --color-danger-solid: var(--ui-danger);
+  --color-danger-hover: var(--el-color-danger-dark-2);
+  --color-danger-solid-hover: var(--el-color-danger-dark-2);
+  --color-info: var(--ui-info);
+  --color-info-surface: var(--ui-info-bg);
+  --color-neutral-surface: var(--ui-subtle);
+  --color-shell-text: var(--ui-text);
+  --color-shell-muted: var(--ui-muted);
+  --color-shell-border: var(--ui-hairline);
+  --color-shell-border-strong: var(--ui-line);
+  --color-shell-hover: var(--ui-subtle);
+  --color-shell-selected: var(--ui-tint);
+  --color-shell-on-selected: var(--ui-primary);
+  --color-shell-focus: var(--ui-focus);
+  --color-shell-ring: var(--ui-control-line);
+  --color-shell-mark: var(--ui-primary);
+  --shadow-card: var(--ui-shadow);
+  --shadow-brand-sm: var(--ui-shadow);
+  --shadow-brand-md: var(--ui-shadow-raised);
+  --shadow-focus: 0 0 0 2px var(--ui-focus);
+}
+html[data-theme] .el-button { --color-border-default: var(--ui-control-line); }
+html[data-theme] :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner) {
+  --shadow-focus: 0 0 0 1px var(--ui-tint);
+}
+html[data-theme] .shell > .top {
+  -webkit-backdrop-filter: var(--ui-chrome-filter);
+  backdrop-filter: var(--ui-chrome-filter);
+}

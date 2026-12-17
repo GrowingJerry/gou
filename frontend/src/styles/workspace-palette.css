@@ -1,0 +1,104 @@
+/* 测管工作台语义变量，同时供页面、Element Plus 和挂在 body 下的浮层使用。 */
+.shell-skip { position: fixed; z-index: 3000; top: 8px; left: 8px; transform: translateY(-150%); padding: 8px 12px; background: var(--ui-surface); color: var(--ui-text); }
+.shell-skip:focus { transform: none; }
+:root {
+  color-scheme: light;
+  --ui-ease: cubic-bezier(.2,.75,.25,1);
+  --ui-spectrum: linear-gradient(115deg, #fff, #edf6ff 47%, #dceaff 73%, #e5dfff);
+  --ui-violet: #6845b9;
+  --ui-ice: #c5e8ff;
+  --ui-canvas: #f3f6fc;
+  --ui-surface: #ffffff;
+  --ui-subtle: #f7f9fd;
+  --ui-text: #172741;
+  --ui-muted: #52647e;
+  --ui-line: #dfe6f1;
+  --ui-control-line: #78889f;
+  --ui-primary: #2457d6;
+  --ui-primary-hover: #1944b9;
+  --ui-on-primary: #ffffff;
+  --ui-tint: #e8efff;
+  --ui-keyboard-focus: #174ec4;
+  --ui-focus: var(--ui-keyboard-focus);
+  --ui-success: #087054;
+  --ui-warning: #915000;
+  --ui-danger: #af3045;
+  --ui-info: #345b8b;
+  --ui-success-bg: #e1f6ee;
+  --ui-warning-bg: #fff2dc;
+  --ui-danger-bg: #fde9ec;
+  --ui-info-bg: #eaf2fe;
+  --ui-scrim: rgb(20 37 63 / 38%);
+  --ui-overlay-shadow: 0 0 0 1px var(--ui-hairline), var(--ui-shadow-raised);
+  --ui-shadow: 0 8px 28px #2947860a, 0 2px 5px #29478605;
+  --ui-shadow-raised: 0 16px 48px -24px #203b6438;
+  --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ui-caption: .75rem;
+  --ui-body: .875rem;
+  --ui-section: 1.125rem;
+  --ui-title: 1.75rem;
+  --ui-leading: 1.6;
+  --ui-dialog-radius: 12px;
+  --ui-input-radius: 8px;
+  --ui-radius: 9px;
+  --ui-raised-radius: 16px;
+  --ui-hairline: color-mix(in srgb, var(--ui-line) 76%, transparent);
+  --ui-panel-radius: 12px;
+  --ui-control: 40px;
+  --ui-identity-bg: #e7effc;
+  --ui-identity-title: #173a73;
+  --ui-identity-ink: #354f72;
+  --ui-identity-exposure: 1;
+  --ui-art-edge: #a4c4ef;
+  --ui-banner: var(--ui-primary-hover);
+  --ui-banner-title: #ffffff;
+  --ui-banner-meta: #dfeaff;
+  --ui-chrome-bg: var(--ui-surface);
+  --ui-chrome-filter: none;
+}
+html.dark, html[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-spectrum: linear-gradient(115deg, #1a2940, #1d3354 60%, #302f54);
+  --ui-violet: #c5b6ff;
+  --ui-ice: #27475f;
+  --ui-canvas: #111c2c;
+  --ui-surface: #1a2940;
+  --ui-subtle: #21344e;
+  --ui-text: #f0f5ff;
+  --ui-muted: #b1c3dd;
+  --ui-line: #354964;
+  --ui-control-line: #859bb8;
+  --ui-primary: #9abcff;
+  --ui-primary-hover: #c1d7ff;
+  --ui-on-primary: #101c33;
+  --ui-tint: #253f68;
+  --ui-keyboard-focus: #a8cdff;
+  --ui-identity-bg: #203652;
+  --ui-identity-title: #e5efff;
+  --ui-identity-ink: #c4d6ef;
+  --ui-identity-exposure: .78;
+  --ui-art-edge: #779dce;
+  --ui-banner: #193969;
+  --ui-banner-title: var(--ui-text);
+  --ui-banner-meta: #c9dcf9;
+  --ui-success: #86e6c4;
+  --ui-warning: #ffda94;
+  --ui-danger: #ffadb7;
+  --ui-info: #afccfb;
+  --ui-success-bg: #123d34;
+  --ui-warning-bg: #493317;
+  --ui-danger-bg: #522536;
+  --ui-info-bg: #243855;
+  --ui-scrim: rgb(7 17 23 / 62%);
+  --ui-shadow: 0 1px 3px #0004;
+  --ui-shadow-raised: 0 16px 48px -24px #0009;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --ui-chrome-bg: color-mix(in srgb, var(--ui-surface) 94%, transparent);
+    --ui-chrome-filter: blur(12px);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root { --ui-chrome-bg: var(--ui-surface); --ui-chrome-filter: none; }
+}

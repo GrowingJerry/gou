@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# ---- 测试专用（开发/CI 安装：pip install -r requirements-dev.txt） ----
+fakeredis>=2.20                # ExecutionQueue/RecordSessionService Redis 单测内存实现（无需真实 Redis）

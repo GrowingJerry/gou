@@ -1,0 +1,140 @@
+# UITestPlatform 容器编排：nginx（唯一入口，/ws/ 分流到 ASGI）/ web（waitress+SPA）/ asgi（daphne WS）/
+# scheduler（监控）/ qcluster（AI 任务）/ db（PostgreSQL）/ redis（协调层）
+# 用法：cp docker.env.example .env 填好凭据 → docker compose build && docker compose up -d
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: always
+    # 不发布端口（仅 compose 内部网络；协调层不对外暴露）
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: uitest
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?请在 .env 设置 DB_PASSWORD}
+      POSTGRES_DB: uitest
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uitest -d uitest"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: always
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://uitest:${DB_PASSWORD}@db:5432/uitest
+      REDIS_URL: redis://redis:6379/0
+      # 人工交互浏览器渲染到宿主桌面（WSLg 填 :0、本地 X 填 :1 等）；留空则用容器内 Xvfb（不可见）
+      DISPLAY: ${HEADED_DISPLAY:-}
+    command: ["waitress-serve", "--listen=0.0.0.0:8000", "config.wsgi:application"]
+    # 容器默认 /dev/shm 仅 64MB，headed Chromium 大页面/多标签易崩
+    shm_size: 1gb
+    volumes:
+      - quality_releases:/app/releases
+      - reports_data:/app/reports      # HTML 报告落盘（REPORT_ROOT）
+      - run_reports_data:/app/backend/client_runtime/reports
+      - clients_data:/app/clients      # 客户端工作目录（脚本/执行日志）
+      - archive_data:/app/archive      # 删除项目归档
+      # 宿主 X11 套接字目录（只读）：entrypoint 按 DISPLAY 链接到容器 /tmp/.X11-unix
+      - ${HEADED_X11_DIR:-/tmp/.X11-unix}:/tmp/.x11-host:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+    # 不发布端口（仅 compose 内部网络；外部统一经 nginx :8000 进入）
+
+  asgi:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://uitest:${DB_PASSWORD}@db:5432/uitest
+      REDIS_URL: redis://redis:6379/0     # channel layer 复用同一 Redis
+      UI_AUTO_SKIP_STARTUP_RECOVERY: "1"   # ASGI 只负责 WS/HTTP，启动恢复由 web/scheduler 负责
+      RUN_INIT: "0"
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
+    shm_size: 1gb
+    volumes:
+      - reports_data:/app/reports
+      - run_reports_data:/app/backend/client_runtime/reports
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+    # 不发布端口（仅 compose 内部网络；nginx 按 /ws/ 分流至此）
+
+  nginx:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8000:8000"                      # 唯一对外入口：/ws/ → asgi，其余 → web
+    depends_on:
+      web:
+        condition: service_started
+      asgi:
+        condition: service_started
+    restart: always
+
+  scheduler:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://uitest:${DB_PASSWORD}@db:5432/uitest
+      REDIS_URL: redis://redis:6379/0
+      RUN_INIT: "0"
+    command: ["python", "manage.py", "run_scheduler"]
+    shm_size: 1gb
+    volumes:
+      - reports_data:/app/reports
+      - run_reports_data:/app/backend/client_runtime/reports
+    depends_on:
+      web:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    restart: always
+
+  qcluster:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://uitest:${DB_PASSWORD}@db:5432/uitest
+      REDIS_URL: redis://redis:6379/0
+      RUN_INIT: "0"
+    command: ["python", "manage.py", "qcluster"]
+    shm_size: 1gb
+    volumes:
+      - reports_data:/app/reports
+      - run_reports_data:/app/backend/client_runtime/reports
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+volumes:
+  pgdata:
+  reports_data:
+  run_reports_data:
+  clients_data:
+  archive_data:
+  redis_data:
+  quality_releases:

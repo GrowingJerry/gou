@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>测试管理平台</title>
+    <script>
+      // US-VIEW-05 防浅色闪烁：同步内联、先于 main.js（module 脚本延迟执行）置 html.dark
+      (function () {
+        try {
+          var m = localStorage.getItem('uitest_theme')
+          if (m === null) m = 'light'
+          if (m !== 'light' && m !== 'dark' && m !== 'system') m = 'system'
+          var dark =
+            m === 'dark' ||
+            (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+        } catch (e) {
+          // 与 utils/theme.js resolveMode 逻辑同源（改动须双份同步）：
+          // localStorage 读异常时偏好回退 system，须用 matchMedia 兜底解析深浅——
+          // 否则保持浅色，main.js initTheme 首帧后再翻深会闪一次
+          try {
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+            document.documentElement.classList.toggle('dark', prefersDark)
+          } catch (e2) {
+            // matchMedia 亦不可用时静默跳过，保持默认浅色
+          }
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

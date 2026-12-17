@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>多 tab 录制演示页（主 tab）</title>
+  <style>
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f5f7fa; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h2 { margin-top: 0; font-size: 16px; color: #303133; }
+    input { padding: 8px 10px; border: 1px solid #dcdfe6; border-radius: 4px; margin-right: 8px; font-size: 14px; }
+    button, a.btn { padding: 8px 16px; background: #409eff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
+    .hint { color: #909399; font-size: 12px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>主 tab（tab_1）</h2>
+    <input id="main-input" placeholder="主 tab 输入框">
+    <button id="main-btn">主 tab 按钮</button>
+  </div>
+  <div class="card">
+    <h2>弹新 tab</h2>
+    <a class="btn" id="blank-link" href="/tab-target.html" target="_blank">target=_blank 打开目标页</a>
+    <button id="win-open">window.open 打开目标页</button>
+    <div class="hint">US-RECORD-01 验收载体：新 tab 自动注入录制器（tab_2），切换回主 tab 应有 switch_tab 步骤</div>
+  </div>
+  <script>
+    document.getElementById('win-open').onclick = function () {
+      window.open('/tab-target.html', '_blank');
+    };
+  </script>
+</body>
+</html>

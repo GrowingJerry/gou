@@ -1,0 +1,127 @@
+/* 登录与门户保留独立构图。平台、项目与自动化外壳共享导航层级。 */
+:is(.platform-shell, .global-shell, .project-shell) {
+  --ui-sidebar: linear-gradient(155deg, var(--ui-surface) 16%, var(--ui-subtle) 74%, var(--ui-tint));
+  --ui-brand: linear-gradient(135deg, #5179f0, #2356d6 54%, #6343c9);
+  font-variant-numeric: tabular-nums;
+}
+.platform-shell.platform-workbench-shell :is(.platform-sidebar, .pm-chrome .sidebar),
+.global-shell .shell-body .shell-aside, .project-shell .shell-body .shell-aside {
+  background: var(--ui-sidebar);
+  border-color: var(--ui-line);
+}
+.platform-shell.platform-workbench-shell :is(.platform-brand-mark, .pm-chrome .brand-mark),
+.global-shell .shell-header .brand-badge {
+  background: var(--ui-brand);
+  color: white;
+  box-shadow: inset 0 1px 3px #ffffff70, 0 4px 10px #224ed426;
+  border-radius: 11px;
+}
+.platform-shell.platform-workbench-shell :is(.platform-nav-item, .pm-chrome .nav-item) {
+  border-radius: var(--ui-radius);
+  font-size: 14px;
+  min-height: 40px;
+}
+.platform-shell.platform-workbench-shell :is(.platform-nav-item.router-link-exact-active, .pm-chrome .nav-item.active) {
+  color: var(--ui-primary-hover);
+  background: var(--ui-tint);
+  font-weight: 650;
+  box-shadow: inset 3px 0 var(--ui-primary);
+}
+.platform-shell .pm-chrome .breadcrumb b:last-child { color: var(--ui-text); }
+.platform-shell .pm-chrome .breadcrumb { min-width: 0; }
+.platform-shell .pm-chrome :is(.top-date, .role-button small, .nav-label) { font-size: 12px; }
+.platform-shell .pm-chrome .avatar { color: var(--ui-primary-hover); background: var(--ui-tint); }
+.platform-shell .platform-main, .global-shell .shell-main {
+  background: radial-gradient(ellipse 90% 520px at 68% -110px, var(--ui-tint), transparent), var(--ui-canvas);
+}
+.platform-shell :is(.btn.primary,.wb-button.wb-primary):enabled {
+  background: linear-gradient(110deg, var(--ui-primary), color-mix(in srgb, var(--ui-primary) 45%, var(--ui-violet)));
+  color: var(--ui-on-primary);
+  border-color: transparent;
+  box-shadow: 0 3px 10px #2955cd22;
+}
+.platform-shell :is(.btn.primary,.wb-button.wb-primary):enabled:hover { background: var(--ui-primary-hover); }
+.platform-shell :is(.wb-panel, .pm-content .card) { border-color: var(--ui-line); }
+.platform-shell :is(input,select,textarea):focus-visible { outline: 2px solid var(--ui-keyboard-focus); outline-offset: 2px; }
+.platform-shell .wb-heading:has(.ribbon) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-raised-radius);
+  padding: 18px 24px;
+  background: var(--ui-spectrum);
+  box-shadow: var(--ui-shadow);
+}
+.wb .wb-heading .ribbon {
+  position: absolute;
+  z-index: -1;
+  inset: -24% 0 auto auto;
+  width: 69%;
+  height: 155%;
+  opacity: .75;
+  mask-image: linear-gradient(90deg, transparent, black 54%, transparent);
+}
+.platform-shell .wb-heading h1 { margin: 4px 0; font-size: clamp(24px, 2.25vw, 32px); letter-spacing: 0; }
+.platform-shell .wb .wb-stat {
+  border-radius: var(--ui-panel-radius);
+  padding: 16px 18px;
+  border-color: var(--ui-line);
+}
+.platform-shell .wb .wb-stat-icon {
+  width: 34px; height: 34px; padding: 8px;
+  color: var(--ui-primary); background: var(--ui-tint); border-radius: 10px;
+}
+.platform-shell .wb-stat:nth-child(2) .wb-stat-icon { color: var(--ui-success); background: var(--ui-success-bg); }
+.platform-shell .wb-stat:nth-child(3) .wb-stat-icon { color: var(--ui-violet); background: var(--ui-tint); }
+.platform-shell .wb-stat:nth-child(4) .wb-stat-icon { color: var(--ui-warning); background: var(--ui-warning-bg); }
+.platform-shell .wb .wb-stat strong { display: inline-block; font-size: 30px; color: var(--ui-text); }
+.platform-shell .wb-panel-head { flex-wrap: wrap; }
+.platform-shell :is(.wb-panel-head, .wb-logs, .wb-project-row) small { font-size: 12px; }
+.platform-shell .wb-project-row:hover { background: var(--ui-subtle); }
+.platform-shell .assistant .assistant-results:has([role=status]) { border-color: var(--ui-primary); }
+.platform-shell .assistant .assistant-results [role=status]::before,
+.platform-shell .pm-content .btn[aria-busy=true]::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  vertical-align: -.15em;
+}
+@media (max-width: 720px) {
+  .platform-shell .pm-chrome .breadcrumb { display: flex; overflow: hidden; }
+  .platform-shell .pm-chrome .breadcrumb > :not(:last-child) { display: none; }
+  .platform-shell .pm-chrome .breadcrumb b:last-child {
+    font-size: 13px; white-space: nowrap; max-width: 100%; text-overflow: ellipsis; overflow: hidden;
+  }
+  .platform-shell .wb-heading:has(.ribbon) { padding: 14px; }
+  .platform-shell .wb .wb-stat { padding: 10px; }
+  .platform-shell .wb .wb-stat-icon { width: 22px; height: 22px; padding: 4px; }
+  .platform-shell .wb .wb-stat strong { font-size: 24px; }
+}
+.platform-shell .platform-main:focus { outline: 1px solid var(--ui-control-line); outline-offset: -1px; }
+.platform-shell .platform-main:focus:not(:focus-visible) { outline: none; }
+@keyframes ui-enter { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ui-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: no-preference) {
+  .platform-shell :is(.wb, .pm-content, .wb-content, .modal, .wb-stat strong),
+  .global-shell .shell-main > :first-child { animation: ui-enter .22s var(--ui-ease); }
+  .platform-shell :is(.wb-button, .btn, .nav-item, .platform-nav-item) {
+    transition: background-color .14s, color .14s, box-shadow .14s, transform .14s;
+  }
+  .platform-shell :is(.wb-button, .btn, .wb-stat):enabled:active { transform: scale(.98); }
+  .platform-shell .assistant .assistant-results [role=status]::before,
+  .platform-shell .pm-content .btn[aria-busy=true]::before { animation: ui-spin .9s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.platform-shell,.global-shell,.project-shell) *, .el-overlay * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,22 @@
+.pm-content .project-brief {
+  display: grid; grid-template-columns: minmax(112px,.85fr) minmax(0,1.15fr) minmax(0,1.35fr);
+  margin: 0 0 16px; padding: 18px 22px; gap: 12px 20px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--ui-radius-md);
+}
+.pm-content .project-brief > div { min-width: 0; overflow-wrap: anywhere; }
+.pm-content .project-brief > div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 18px; }
+.pm-content .project-brief dt { color: var(--muted-foreground); font-size: 13px; font-weight: 500; }
+.pm-content .project-brief dd { margin: 4px 0 0; font-size: 15px; line-height: 1.55; }
+.pm-content .project-brief dd strong { font-size: 19px; font-weight: 650; }
+.pm-content .project-brief dd small { display: block; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pm-content .project-brief dd .text-link { font-size: inherit; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.pm-content .brief-compact { padding: 0; margin: 0; background: transparent; border: 0; gap: 6px 12px; }
+.pm-content .brief-compact dd strong { font-size: 15px; }
+.pm-content .brief-restricted { color: var(--muted-foreground); }
+@media (max-width: 800px) {
+  .pm-content .project-brief { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 12px 14px; }
+  .pm-content .project-brief > div { display: grid; grid-template-columns: 4.5em minmax(0,1fr); gap: 8px; align-items: baseline; }
+  .pm-content .project-brief > div + div { border: 0; padding: 0; }
+  .pm-content .project-brief dd { margin: 0; }
+  .pm-content .brief-compact { padding: 0; }
+}

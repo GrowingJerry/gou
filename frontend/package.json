@@ -1,0 +1,31 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "1.5.8",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "npm run check:nav04 && vite build",
+    "preview": "vite preview",
+    "check:nav04": "node scripts/check-nav04-retirement.mjs"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "axios": "^1.20.0",
+    "dayjs": "^1.11.23",
+    "element-plus": "^2.14.5",
+    "pinia": "^4.0.3",
+    "sortablejs": "^1.15.7",
+    "vue": "^3.5.41",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "@vitest/coverage-v8": "^4.1.11",
+    "@vue/test-utils": "^2.5.0",
+    "jsdom": "^30.0.1",
+    "unplugin-vue-components": "^32.1.0",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
+  }
+}

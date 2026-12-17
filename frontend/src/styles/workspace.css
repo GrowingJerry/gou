@@ -1,0 +1,68 @@
+@import './workspace-palette.css';
+@import './workspace-controls.css';
+
+:root, html.dark {
+  --quality-accent: var(--ui-primary);
+  --quality-ink: var(--ui-text);
+  --quality-muted: var(--ui-muted);
+  --quality-line: var(--ui-line);
+  --quality-canvas: var(--ui-canvas);
+  --quality-surface: var(--ui-surface);
+  --quality-soft: var(--ui-tint);
+  --success: var(--ui-success);
+  --warn: var(--ui-warning);
+  --danger: var(--ui-danger);
+  --chip-live-dot: var(--ui-success);
+  --accent: var(--ui-primary);
+  --accent-on: var(--ui-on-primary);
+  --accent-hover: var(--ui-primary-hover);
+  --accent-active: var(--ui-primary-hover);
+  --bg: var(--ui-surface);
+  --surface: var(--ui-subtle);
+  --surface-warm: var(--ui-canvas);
+  --fg: var(--ui-text);
+  --fg-2: var(--ui-muted);
+  --muted: var(--ui-muted);
+  --meta: var(--ui-muted);
+  --ink-navy: var(--ui-text);
+  --ink-navy-2: var(--ui-text);
+  --ink-navy-3: var(--ui-muted);
+  --border: var(--ui-line);
+  --border-soft: var(--ui-hairline);
+  --glass-bg: var(--ui-surface);
+  --glass-bg-2: var(--ui-subtle);
+  --glass-border: var(--ui-hairline);
+  --glass-edge: var(--ui-line);
+  --glass-shadow: var(--ui-shadow);
+  --sky-top: var(--ui-subtle);
+  --sky-mid: var(--ui-canvas);
+  --sky-bottom: var(--ui-tint);
+  --orb-blue: var(--ui-primary);
+  --orb-deep: var(--ui-primary-hover);
+  --orb-ice: var(--ui-art-edge);
+  --font-body: var(--ui-font);
+  --font-display: var(--ui-font);
+}
+@media (pointer: coarse), (max-width: 600px) {
+  :root { --ui-control: 44px; }
+}
+
+.case-work-dialog.el-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin-block: clamp(16px, 9dvh, 70px) var(--space-4);
+  max-height: calc(100dvh - clamp(16px, 9dvh, 70px) - var(--space-4));
+  padding: 0;
+  border-radius: var(--ui-dialog-radius);
+}
+.case-work-dialog .el-dialog__header, .case-work-dialog .el-dialog__footer { flex: none; padding: var(--space-4) var(--space-5); }
+.case-work-dialog .el-dialog__header { padding-inline-end: var(--space-12); border-bottom: 1px solid var(--ui-hairline); }
+.case-work-dialog .el-dialog__body { min-height: 0; padding: var(--space-4) var(--space-5); overflow: auto; overscroll-behavior: contain; }
+.case-work-dialog .el-dialog__footer { border-top: 1px solid var(--ui-hairline); }
+.case-work-dialog .el-alert--info { --el-alert-bg-color: var(--ui-info-bg); color: var(--ui-info); }
+.case-work-dialog .form-hint { margin: var(--space-1) 0 0; width: 100%; line-height: var(--ui-leading); color: var(--ui-muted); }
+.case-work-dialog .el-collapse-item__header { color: var(--ui-primary); }
+@media (max-width: 600px) {
+  .case-work-dialog .el-button, .case-work-dialog .el-input__wrapper, .case-work-dialog .el-select__wrapper { min-height: var(--ui-control); }
+}

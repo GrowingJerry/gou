@@ -1,0 +1,32 @@
+/* 深蓝粒子光环风格 tokens：只新增 --orbit-* 变量，不覆盖既有 --ui-* 全局语义变量。
+   供登录页、项目管理/我的待办、项目工作台的局部主题层引用。 */
+:root {
+  --orbit-void: #040810;
+  --orbit-deep: #071426;
+  --orbit-mid: #0b2039;
+  --orbit-panel: rgba(12, 26, 48, .72);
+  --orbit-panel-2: rgba(9, 20, 38, .5);
+  --orbit-inset: rgba(6, 16, 32, .58);
+  --orbit-line: rgba(139, 181, 240, .18);
+  --orbit-line-strong: rgba(139, 181, 240, .36);
+  --orbit-text: #e8f1ff;
+  --orbit-muted: #a2b8d4;
+  --orbit-faint: #7d93b0;
+  --orbit-ice: #8fc8ff;
+  --orbit-accent: #4d9de4;
+  --orbit-glow: #6ab5ee;
+  --orbit-gold: #f2c986;
+  --orbit-risk: #ff9a86;
+  --orbit-risk-bg: rgba(255, 122, 100, .13);
+  --orbit-warn: #f2c97d;
+  --orbit-warn-bg: rgba(242, 201, 125, .12);
+  --orbit-ok: #7fe0b4;
+  --orbit-ok-bg: rgba(127, 224, 180, .12);
+  --orbit-phase-todo: #6f88a8;
+  --orbit-phase-active: #8fc8ff;
+  --orbit-phase-done: #7fe0b4;
+  --orbit-hatch: repeating-linear-gradient(115deg, rgba(148, 190, 245, .035) 0 1px, transparent 1px 9px);
+  --orbit-halo: radial-gradient(ellipse 46% 62% at 32% 46%, rgba(45, 116, 196, .30), transparent 72%);
+  --orbit-shadow: 0 18px 48px -24px rgba(2, 8, 20, .85);
+  --orbit-blur: 18px;
+}

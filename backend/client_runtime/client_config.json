@@ -1,0 +1,8 @@
+{
+  "server": "http://127.0.0.1:8000",
+  "token": "your-client-token-here",
+  "case_id": 0,
+  "host": "https://example.com",
+  "retry": 1,
+  "screenshot_mode": "failure"
+}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>B2 自动驱动验证页</title></head>
+<body>
+  <input id="kw" type="text" placeholder="搜索">
+  <button id="su">搜索</button>
+  <div id="msg"></div>
+  <script>
+    // 阶段 1（0~3s）：每 3s 一小组操作（2 输入 200ms 间隔 + 1 点击），组间静默让输入防抖完成
+    var n = 0;
+    setInterval(function () {
+      n++;
+      var inp = document.getElementById('kw');
+      inp.value = 'auto-' + n + 'a';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(function () {
+        inp.value = 'auto-' + n + 'b';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }, 200);
+      setTimeout(function () {
+        document.getElementById('su').click();
+      }, 400);
+    }, 3000);
+
+    // 阶段 2（t=3.0s）：点击工具条「等待」按钮 → 自定义输入对话框 → 填 1s → 确定
+    // （预期 DB 出现 sleep=1 步骤，证明 prompt 替代品可用）
+    setTimeout(function () {
+      var waitBtn = document.querySelector('.recorder-toolbar .wait-btn');
+      if (waitBtn) waitBtn.click();
+    }, 3000);
+    setTimeout(function () {
+      var input = document.querySelector('.recorder-mini-dialog .wait-seconds-input');
+      if (input) {
+        input.value = '1';
+        var confirmBtn = document.querySelector('.recorder-mini-dialog .wait-confirm-btn');
+        if (confirmBtn) confirmBtn.click();
+      }
+    }, 3400);
+
+    // 阶段 3（t=5.0s）：点击工具条「停止录制」→ 自定义确认对话框 → 确定停止
+    // （预期会话经 JS 自停 status=stopped，证明 confirm 替代品可用）
+    setTimeout(function () {
+      var stopBtn = document.querySelector('.recorder-toolbar .stop-btn');
+      if (stopBtn) stopBtn.click();
+    }, 5000);
+    setTimeout(function () {
+      var confirmStop = document.querySelector('.recorder-mini-dialog .stop-confirm-btn');
+      if (confirmStop) confirmStop.click();
+    }, 5400);
+  </script>
+</body>
+</html>

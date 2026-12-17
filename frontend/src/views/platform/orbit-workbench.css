@@ -1,0 +1,136 @@
+@import '../../styles/orbit-tokens.css';
+/* 项目工作台深蓝粒子光环风格层。
+   作用域限定 .wb:not(.module-page)（ProjectWorkbench 根容器），不波及其它复用 workbench.css 的页面；
+   仅调整视觉与层次，不改模板、DOM、控件、路由、权限与业务数据。 */
+.wb:not(.module-page) {
+  --wb-accent: #8fc8ff;
+  --wb-muted: #a2b8d4;
+  --wb-line: rgba(139, 181, 240, .18);
+  --wb-surface: rgba(13, 30, 54, .88);
+  --wb-soft: rgba(143, 200, 255, .12);
+  box-sizing: border-box;
+  color: var(--orbit-text);
+  background-color: #040810;
+  background-image: var(--orbit-halo), radial-gradient(circle at 86% 10%, rgba(106, 181, 238, .1), transparent 46%), var(--orbit-hatch);
+  border: 1px solid var(--orbit-line);
+  border-radius: 14px;
+  padding: 20px clamp(14px, 2vw, 26px) 26px;
+  box-shadow: 0 24px 70px -40px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(160, 205, 255, .08);
+}
+
+/* ── 标题层级与工作区分区 ── */
+.wb:not(.module-page) .wb-heading h1 { color: var(--orbit-text); }
+.wb:not(.module-page) :is(.wb-heading p, .wb-panel-head p, .wb-muted, .wb-stat small, .wb-footer, .wb-panel-foot, .wb-calendar-key, .wb-blockers li small, .wb-flow small, .wb-table small, .wb-task-logs li small, .wb-trend > div) { color: var(--orbit-muted); }
+.wb:not(.module-page) .wb-eyebrow { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-eyebrow::before { background: var(--orbit-ice); box-shadow: 0 0 10px rgba(143, 200, 255, .7); }
+.wb:not(.module-page) .wb-tab-strip { border-bottom-color: var(--orbit-line); }
+.wb:not(.module-page) .wb-tab-strip button { color: var(--orbit-muted); }
+.wb:not(.module-page) .wb-tab-strip button:hover,
+.wb:not(.module-page) .wb-tab-strip button[aria-selected=true] { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-tab-strip button[aria-selected=true] {
+  border-color: var(--orbit-ice); text-shadow: 0 0 18px rgba(143, 200, 255, .4);
+}
+.wb:not(.module-page) .wb-panel-head h2::before {
+  content: ''; display: inline-block; width: 3px; height: 13px; margin-right: 9px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--orbit-ice), var(--orbit-accent));
+  box-shadow: 0 0 10px rgba(143, 200, 255, .5); vertical-align: -2px;
+}
+
+/* ── 玻璃面板与统计卡 ── */
+.wb:not(.module-page) .wb-panel, .wb:not(.module-page) .wb-filters {
+  background: linear-gradient(155deg, rgba(16, 38, 68, .86), rgba(8, 22, 42, .82));
+  border-color: var(--orbit-line);
+  box-shadow: 0 18px 44px -28px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(160, 205, 255, .09);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.wb:not(.module-page) .wb-panel-head, .wb:not(.module-page) .wb-panel-foot,
+.wb:not(.module-page) .wb-project-row, .wb:not(.module-page) .wb-blockers li,
+.wb:not(.module-page) .wb-list li, .wb:not(.module-page) .wb-table :is(th, td),
+.wb:not(.module-page) .wb-task-logs li, .wb:not(.module-page) .wb-history article { border-color: var(--orbit-line); }
+.wb:not(.module-page) .wb-stat strong { color: var(--orbit-ice); text-shadow: 0 0 22px rgba(143, 200, 255, .28); }
+.wb:not(.module-page) .wb-stat-icon { background: rgba(143, 200, 255, .14); color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-stat:hover { border-color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-quick > svg { color: var(--orbit-ice); background: rgba(143, 200, 255, .14); }
+.wb:not(.module-page) .wb-callout { background: rgba(143, 200, 255, .1); color: var(--orbit-ice); border: 1px solid var(--orbit-line); }
+.wb:not(.module-page) .wb-error { color: var(--orbit-risk); }
+
+/* ── 控件与输入 ── */
+.wb:not(.module-page) .wb-button { background: rgba(16, 38, 68, .82); border-color: var(--orbit-line); color: var(--orbit-text); }
+.wb:not(.module-page) .wb-button:enabled:hover, .wb:not(.module-page) .wb-button:focus-visible { background: rgba(24, 54, 92, .9); color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-button.wb-primary {
+  background: linear-gradient(100deg, #7dc2ff, #4d9de4); border-color: var(--orbit-ice); color: #07182c;
+  box-shadow: 0 8px 24px -12px rgba(106, 181, 238, .6);
+}
+.wb:not(.module-page) .wb-button.wb-primary:enabled:hover { background: #9bd2ff; border-color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-button:disabled, .wb:not(.module-page) .wb-button.wb-primary:disabled {
+  background: rgba(18, 39, 67, .6); border-color: var(--orbit-line); color: var(--orbit-muted);
+}
+.wb:not(.module-page) .wb-text { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-segmented { background: rgba(8, 20, 38, .7); border-color: var(--orbit-line); }
+.wb:not(.module-page) .wb-segmented button:hover,
+.wb:not(.module-page) .wb-segmented button[aria-pressed=true] { background: rgba(143, 200, 255, .14); border-color: var(--orbit-line-strong); color: var(--orbit-ice); }
+.wb:not(.module-page) :where(input:not([type=checkbox]):not(.el-input__inner):not(.el-select__input), select, textarea:not(.el-textarea__inner)) {
+  background: rgba(6, 18, 36, .7); border-color: var(--orbit-line); color: var(--orbit-text);
+}
+.wb:not(.module-page) :where(input, textarea)::placeholder { color: var(--orbit-faint); }
+.wb:not(.module-page) :where(input:not(.el-input__inner, .el-select__input), select, textarea:not(.el-textarea__inner)):disabled {
+  background: rgba(18, 39, 67, .6); color: var(--orbit-muted); border-color: var(--orbit-line);
+}
+.wb:not(.module-page) :is(button, a, select, input, textarea):focus-visible { outline-color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-table th { background: rgba(20, 45, 78, .8); color: var(--orbit-muted); }
+.wb:not(.module-page) .wb-outside, .wb:not(.module-page) .wb-calendar-event { background: rgba(8, 20, 38, .6); }
+.wb:not(.module-page) .wb-day.wb-today { background: rgba(143, 200, 255, .08); box-shadow: inset 0 3px var(--orbit-ice); }
+.wb:not(.module-page) .wb-today time { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-filters label, .wb:not(.module-page) .wb-log-form label { color: var(--orbit-muted); }
+
+/* ── 阶段轨道、阶段进展与风险：本层重点 ── */
+.wb:not(.module-page) .wb-progress { box-shadow: inset 3px 0 var(--orbit-ice); }
+.wb:not(.module-page) .wb-project-row {
+  border-left: 2px solid transparent; transition: border-color var(--motion-fast, 150ms), background-color var(--motion-fast, 150ms);
+}
+.wb:not(.module-page) .wb-project-row:hover { border-left-color: var(--orbit-ice); background: rgba(143, 200, 255, .05); }
+.wb:not(.module-page) .wb-project-row > div:first-child strong { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-stages { position: relative; }
+.wb:not(.module-page) .wb-stages::before {
+  content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px;
+  background: linear-gradient(90deg, var(--orbit-phase-done), var(--orbit-phase-active), var(--orbit-phase-todo));
+  opacity: .32; pointer-events: none;
+}
+.wb:not(.module-page) .wb-stages button {
+  position: relative; background: rgba(10, 25, 46, .94); border-color: var(--orbit-line-strong);
+  color: var(--orbit-muted); border-radius: 999px;
+}
+.wb:not(.module-page) .wb-stages button:hover { border-color: var(--orbit-ice); color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-stages button strong { color: var(--orbit-ice); font-variant-numeric: tabular-nums; }
+.wb:not(.module-page) progress { background: rgba(143, 200, 255, .12); }
+.wb:not(.module-page) progress::-webkit-progress-bar { background: rgba(143, 200, 255, .12); }
+.wb:not(.module-page) progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--orbit-accent), var(--orbit-ice)); box-shadow: 0 0 12px rgba(143, 200, 255, .45);
+}
+.wb:not(.module-page) progress::-moz-progress-bar { background: var(--orbit-ice); }
+.wb:not(.module-page) .wb-summary-risk {
+  background: var(--orbit-risk-bg); border-left: 2px solid var(--orbit-risk); border-radius: 5px; padding: 3px 8px;
+}
+.wb:not(.module-page) .wb-summary-risk strong { color: var(--orbit-risk); }
+.wb:not(.module-page) .wb-summary-risk a { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-summary-risk span { color: var(--orbit-muted); }
+.wb:not(.module-page) .wb-risk-warning { color: var(--orbit-warn); }
+.wb:not(.module-page) .wb-risk-critical { color: var(--orbit-risk); }
+.wb:not(.module-page) .wb-pill {
+  background: var(--orbit-warn-bg); color: var(--orbit-warn); border: 1px solid rgba(242, 201, 125, .3);
+}
+.wb:not(.module-page) .wb-blockers li { border-left: 2px solid rgba(255, 154, 134, .55); }
+.wb:not(.module-page) .wb-blockers li strong, .wb:not(.module-page) .wb-list li strong { color: var(--orbit-text); }
+.wb:not(.module-page) .wb-bars li span, .wb:not(.module-page) .wb-bars li strong { color: var(--orbit-muted); }
+.wb:not(.module-page) .wb-trend i { background: linear-gradient(180deg, var(--orbit-ice), var(--orbit-accent)); box-shadow: 0 0 10px rgba(143, 200, 255, .45); }
+.wb:not(.module-page) [data-kind=record] { background: rgba(143, 200, 255, .14); color: var(--orbit-ice); }
+.wb:not(.module-page) [data-kind=task] { background: rgba(143, 200, 255, .08); color: var(--orbit-text); }
+.wb:not(.module-page) [data-kind=verified] { background: var(--orbit-ok-bg); color: var(--orbit-ok); }
+.wb:not(.module-page) [data-kind=milestone] { background: var(--orbit-warn-bg); color: var(--orbit-warn); }
+.wb:not(.module-page) .wb-definition summary, .wb:not(.module-page) .wb-history summary { color: var(--orbit-ice); }
+.wb:not(.module-page) .wb-analysis-tables .wb-table-scroll { border-color: var(--orbit-line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wb:not(.module-page) .wb-project-row { transition: none; }
+}
