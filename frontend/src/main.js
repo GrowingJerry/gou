@@ -8,6 +8,9 @@ import './styles/glass.css'  // 蓝白毛玻璃设计系统（tokens + 工具类
 import './styles/orbit-tokens.css'  // 登录页粒子光环
 import './styles/workspace.css'
 import './styles/productivity.css'
+import './styles/controls.css'
+import './styles/orbital.css'
+import './styles/modules.css'
 import App from './App.vue'
 import router from './router'
 import { initTheme } from './utils/theme'

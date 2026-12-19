@@ -160,6 +160,7 @@ onUnmounted(() => {
         <span class="crumb"><LabIcon name="layers-2"/> 工作空间 <i>/</i> <b>{{ heading }}</b></span>
         <div class="switch" aria-label="切换设计方案">
           <span>Design Lab</span>
+            <a href="./prism.html">光域 3D</a>
           <a v-for="(title, key) in variants" :key="key" :href="'#'+key" :aria-current="style === key ? 'true' : undefined">
             {{ key }} <span>{{ title }}</span>
           </a>

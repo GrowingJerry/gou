@@ -289,7 +289,7 @@ const removeProject = async () => {
     await ElMessageBox.confirm(
       `确定要删除项目「${meta.value.name}」吗？此操作将同时删除该项目下的所有用例、元素和报告，且不可恢复！`,
       '警告',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
     return

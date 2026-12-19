@@ -38,6 +38,24 @@ async function mountShell(shell, path) {
   return { store, router, wrapper }
 }
 
+it.each(['/workspace', '/project-management'])('收起 %s 导航文字保留所有可访问目标', async path => {
+  const { wrapper, router } = await mountShell(PlatformShell, path)
+  const toggle = wrapper.get('.rail-toggle')
+  const entries = () => wrapper.findAll('#platform-sidebar nav a').map(a => [
+    a.attributes('aria-label'), a.attributes('href'), a.find('svg').element.childElementCount,
+  ])
+  const before = entries()
+  expect(before.length).toBeGreaterThan(1)
+  expect(before.every(([label, href, count]) => label && href && count)).toBe(true)
+  await toggle.trigger('click')
+  expect(toggle.attributes('aria-expanded')).toBe('false')
+  expect(wrapper.classes()).toContain('nav-rail')
+  expect(entries()).toEqual(before)
+  await toggle.trigger('click')
+  expect(toggle.attributes('aria-expanded')).toBe('true')
+  expect(router.currentRoute.value.query.project).toBe('7')
+})
+
 describe('项目选择器', () => {
   it.each([
     ['/deployments', { delivery: 'app', submission: '42' }, { delivery: 'app' }],

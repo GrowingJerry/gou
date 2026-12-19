@@ -423,7 +423,7 @@ const handleDeleteStage = async (stage) => {
   const title = stage.name || stage.suite_name || `第 ${stage.stage_no} 阶段`
   try {
     await ElMessageBox.confirm(`确定删除阶段「${title}」吗？`, '删除阶段',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
   } catch {
     return
   }

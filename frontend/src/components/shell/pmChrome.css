@@ -57,7 +57,7 @@
 .pm-chrome .nav-label { margin: 18px 10px 7px; font-size: 11px; }
 .pm-chrome .nav-item { min-height: 38px; padding: 8px 10px; border-radius: var(--ui-radius-sm); color: var(--ui-text); font-size: 13px; }
 .pm-chrome .nav-item:hover { background: var(--ui-tint); }
-.pm-chrome .nav-item.active { color: var(--primary-hover); background: var(--ui-tint); box-shadow: inset 3px 0 0 var(--primary); }
+.pm-chrome .nav-item.active { color: var(--primary-hover); background: var(--ui-tint); font-weight:650; }
 .pm-chrome .topbar { height: 64px; padding-inline: 32px; background: var(--ui-chrome-bg); -webkit-backdrop-filter: var(--ui-chrome-filter); backdrop-filter: var(--ui-chrome-filter); border-color: var(--ui-hairline); gap: 12px; }
 .pm-chrome .breadcrumb, .pm-chrome .breadcrumb b { color: var(--muted-foreground); }
 .pm-chrome .role-button { border-radius: var(--ui-radius-sm); }

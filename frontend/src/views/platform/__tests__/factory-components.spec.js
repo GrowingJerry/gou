@@ -156,12 +156,29 @@ describe('factory workspace', () => {
   })
 })
 function openAssistant(mode) {
-  return mount(AiDemo, { props: { project: 1, mode }, global: {
+  return mount(AiDemo, { attachTo: document.body, props: { project: 1, mode }, global: {
     mocks: { $route: { query: { project: '1' } } }, stubs: { RouterLink: RouterLinkStub },
   } })
 }
 
 describe('AI honest local review', () => {
+  it('tracks the actual input fields without suggesting that the unavailable model can run', async () => {
+    api.optionsAll.mockResolvedValue([])
+    api.assistanceStatus.mockResolvedValue({ enabled: false })
+    const wrapper = openAssistant('generate')
+    await flushPromises()
+    const stages = wrapper.get('[aria-label="当前分析过程"]')
+    expect(stages.text()).toContain('AI 未接入')
+    expect(stages.text()).toContain('资料 0/2')
+    await wrapper.get('input[maxlength="160"]').setValue('REQ-11 v1')
+    expect(stages.text()).toContain('资料 1/2')
+    await wrapper.get('textarea[maxlength="12000"]').setValue('提交后出现确认提示')
+    expect(stages.text()).toContain('资料 2/2')
+    expect(wrapper.get('.analysis-actions button').element.disabled).toBe(true)
+    expect(api.analyzeCases).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('does not render fixed results and checks current human input', async () => {
     api.optionsAll.mockResolvedValue([])
     api.assistanceStatus.mockResolvedValue({ enabled: false })
@@ -173,7 +190,12 @@ describe('AI honest local review', () => {
     await wrapper.get('[aria-label="预期结果"]').setValue('成功')
     await click(wrapper, '运行本地规则检查')
     expect(wrapper.text()).toContain('补充具体可观察')
+    await click(wrapper, '定位到输入项')
+    expect(document.activeElement).toBe(wrapper.get('[aria-label="预期结果"]').element)
+    await click(wrapper, '确认知悉')
+    expect(wrapper.get('[aria-label="当前分析过程"]').text()).toContain('知悉 1/1')
     await wrapper.get('[aria-label="预期结果"]').setValue('显示账号锁定提示')
+    expect(wrapper.text()).not.toContain('知悉 1/1')
     expect(wrapper.text()).not.toContain('补充具体可观察')
     await click(wrapper, '运行本地规则检查')
     expect(wrapper.text()).toContain('未发现所检查的格式问题')
@@ -199,11 +221,13 @@ describe('AI honest local review', () => {
     expect(wrapper.text()).toContain('提交确认')
     await click(wrapper, '采纳到草稿')
     expect(api.decideSuggestion).not.toHaveBeenCalled()
+    expect(wrapper.get('.assistant-result [role="alert"]').text()).toContain('请先填写人工决定理由')
     await wrapper.get('[aria-label="候选 1 决定理由"]').setValue('验证通过')
     await click(wrapper, '采纳到草稿')
     await flushPromises()
     expect(api.decideSuggestion).toHaveBeenCalledWith(1, { receipt: 'signed', index: 0, decision: 'accept', reason: '验证通过' })
     expect(wrapper.text()).toContain('已采纳到草稿')
+    expect(wrapper.get('[aria-label="当前分析过程"]').text()).toContain('决定 1/1')
     expect(wrapper.text()).toContain('查看草稿')
     expect(wrapper.findAllComponents(RouterLinkStub).find(link => link.text() === '查看草稿').props('to').query).toEqual({ project: '1', tab: 'cases', record: '6' })
     wrapper.unmount()

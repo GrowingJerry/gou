@@ -1,4 +1,9 @@
+import { enterProjectPage, projectOrigin } from '../../../components/shell/navigationMotion'
 import { h, render as renderVue } from 'vue'
+import NodeSchedule from './NodeSchedule.vue'
+import AssignedTasks from './AssignedTasks.vue'
+import { assignedProjects } from './assigned'
+import FlowOrbit from '../FlowOrbit.vue'
 import PortfolioOverview from './PortfolioOverview.vue'
 import { assignmentConsent } from '@/utils/confirmImpact'
 import * as D from './metrics.js'
@@ -117,6 +122,11 @@ export function mountPm(root, options) {
     return model
   }
   // 旧渲染器会重建列表，保留摘要挂载点以便筛选时只更新图表数值。
+  const orbit = doc.createElement('div')
+  orbit.className = 'signal-orbit'
+  const assigned = doc.createElement('div')
+  const schedule = doc.createElement('div')
+  let scheduleRows
   const portfolio = doc.createElement('section')
   portfolio.className = 'portfolio-summary'
   portfolio.setAttribute('aria-label', '项目范围与最高风险')
@@ -128,6 +138,7 @@ export function mountPm(root, options) {
   }
   function canLeave() { return (!state.busy || !modalContext) && (!modalContext?.dirty || window.confirm('尚有未保存输入，确认放弃并离开吗？')) }
   function focusAfter(selector) { clearTimeout(focusTimer); focusTimer = setTimeout(() => $(selector)?.focus(), 0) }
+  let lastView, launch
   function render() {
     if (disposed || !model) return
     const focus = doc.activeElement, key = root.contains(focus) && focus.id, caret = focus?.selectionStart
@@ -143,6 +154,38 @@ export function mountPm(root, options) {
     const slot = page.querySelector('[data-portfolio]')
     if (slot) slot.replaceWith(portfolio)
     else renderVue(null, portfolio)
+    const scheduleSlot = page.querySelector('[data-node-schedule]')
+    if (scheduleSlot) {
+      renderVue(h(NodeSchedule, {rows:scheduleRows}), schedule)
+      scheduleSlot.replaceWith(schedule)
+    } else renderVue(null, schedule)
+    const dial = page.querySelector('[data-flow-orbit]')
+    if (dial) {
+      renderVue(h(FlowOrbit, { value: Number(dial.dataset.flowOrbit), label: '流程进度' }), orbit)
+      dial.replaceWith(orbit)
+    } else renderVue(null, orbit)
+    const tasksSlot = page.querySelector('[data-assigned]')
+    if (tasksSlot) {
+      const projects = model.projects.filter(p => route.projectId == null || String(p.id) === route.projectId)
+      const rows = assignedProjects(projects, identity)
+      renderVue(h(AssignedTasks, {
+        key:route.projectId || 'all', rows, inbox:true,
+        onOpen:row => action('task-detail', { dataset:{project:row.project_id, id:row.id} }),
+        onHandle:row => action('task-action', { dataset:{
+          project:row.project_id, id:row.id, actionkind:row.status === 'pending' ? 'start' : 'submit',
+        } }),
+        onRecord:row => action('wl-new', { dataset:{project:row.project_id, task:row.id, stage:row.stageId} }),
+      }), assigned)
+      tasksSlot.replaceWith(assigned)
+    } else renderVue(null, assigned)
+    // 筛选、轮询、重新渲染表格时保留用户的阅读位置。
+    const view = [route.page, route.projectId].join('/')
+    if (view !== lastView) {
+      const origin = launch && launch.id === route.projectId && performance.now() - launch.at < 900 ? launch.origin : null
+      enterProjectPage(page, route.page === 'project', origin)
+      launch = null
+    }
+    lastView = view
     const plan = $('.node-plan')
     if (plan && plan.dataset.project === expandedProject) plan.open = true
     for (const section of page.querySelectorAll('details[id]')) if (openSections.has(section.id)) section.open = true
@@ -165,7 +208,18 @@ export function mountPm(root, options) {
     const file = config.file?.name ? config.file : null
     const result = await options.command(cmd, file ? [file] : [])
     if (disposed) return
-    applyResult(result); closeModal(true); render(); toast(config.success || '已保存', '业务变更与操作记录已一并保存。'); return model
+    applyResult(result)
+    closeModal(true)
+    render()
+    const updated = type === 'TASK_ACTION' && model.projects.find(item => item.id === p.id)?.tasks?.find(item => item.id === data.id)
+    if (updated) {
+      const messages = {
+        TODO: '等待负责人接收', IN_PROGRESS: '可继续记录进展或提交成果',
+        IN_REVIEW: '等待独立验证', DONE: '已计入完成的交付任务',
+      }
+      toast(labels[updated.status]?.[0] || '已更新', [updated.title, messages[updated.status]].filter(Boolean).join(' · '))
+    } else toast(config.success || '已保存', '业务变更与操作记录已一并保存。')
+    return model
   }
   const hoursText = n => n == null ? '未填工时' : `${Number(n)} 小时`
   const hourTotal = list => Number(list.reduce((n, x) => n + (Number(x.hours) || 0), 0).toFixed(2))
@@ -335,21 +389,45 @@ export function mountPm(root, options) {
     const active = covered.filter(p => !p.archived)
     const risks = active.map(p => selectProjectBrief(briefProjection(p, progressView(p))).risk)
     const delay = risks.filter(r => r?.kind === 'phase' || r?.kind === 'stage').length
+    const category = risk => !risk ? 'clear' : ['phase','stage'].includes(risk.kind) ? 'delay' : 'quality'
+    const leads = {}
+    risks.forEach((risk, i) => { leads[category(risk)] ??= active[i] })
     renderVue(h(PortfolioOverview, {
+      leads,
+      points: active.slice(0,6).map(({id,code,name},i) => ({id,code,name,risk:risks[i]})),
       coverage: covered.length, active: active.length, delay,
       quality: risks.filter(Boolean).length - delay, highest: risks[0], top: active[0],
     }), portfolio)
     const secondary = hasBackup() ? `<details id="project-backup-menu" class="project-menu"><summary>备份与恢复</summary><div>${button('导出项目备份','backup','download')}${canRestore() ? button('导入 / 恢复','restore','upload') : ''}</div></details>` : ''
+    if (state.layout === 'schedule') {
+      scheduleRows = list.map(p => {
+        const { state, node, deadline } = selectProjectBrief(briefProjection(p, progressView(p)))
+        if (!p.archived && p.classification !== 'CONTROLLED') {
+          for (const item of [p.currentPhaseInfo, ...(p.stages || [])]) if (item) watchRisk(item)
+        }
+        return {
+          id:p.id, name:p.name, code:p.code, state,
+          node:node?.nodeName || node?.name, late:!!delayLevel(node),
+          deadline:node && !node.completed && node.status !== 'COMPLETED' ? deadline : Infinity,
+        }
+      })
+    }
     const projectItem = p => {
       const title = linkButton(p.name,'open-project',{project:p.id})
       const name = `<div class="project-identity"><span class="project-glyph" aria-hidden="true">${icon(p.classification === 'CONTROLLED' ? 'shield-check' : p.archived ? 'archive' : 'folders')}</span>${title}<small class="mono">${esc(p.code)}</small></div>`
       const owner = p.classification === 'CONTROLLED' ? '受控目录' : esc(p.tester || '待分派')
+      const next = assignedProjects([p], identity)[0]
+      const shortcut = next ? button(next.status === 'in_progress' ? '继续任务' : '查看我的任务','task-detail','arrow-right','mini',{project:p.id,id:next.id})
+        : canWrite(identity,p) && D.currentStage(p) ? linkButton('阶段任务','open-item',{project:p.id,tab:'tasks'}) : ''
+      const record = next && next.status === 'in_progress'
+        ? button('记进展','wl-new','plus','mini',{project:p.id,task:next.id,stage:next.stageId}) : ''
+      const actions = shortcut || record ? `<div class="signal-actions">${next ? `<span class="next-task-name">${esc(next.title)}</span>` : ''}${shortcut}${record}</div>` : ''
       const brief = projectBrief(p,'compact')
       const phases = state.layout === 'grid' && p.classification !== 'CONTROLLED' && participates(identity, p) ? p.phases : null
       const plan = phases?.length ? `<details id="card-plan-${esc(p.id)}"><summary>项目节点 · 已完成 ${phases.filter(item => item.completed).length} / ${phases.length}</summary>
         ${phases.map(item => `<p>${esc(item.name)} · ${item.completed ? '已完成' : scheduleLine(item)}</p>`).join('')}</details>` : ''
-      return state.layout === 'list' ? `<tr><td class="title-cell">${name}</td><td>${brief}</td><td>${owner}</td></tr>`
-        : `<article class="card project-card">${name}${brief}${plan}<small>测试负责人 · ${owner}</small></article>`
+      return state.layout === 'list' ? `<tr><td class="title-cell">${name}</td><td>${brief}</td><td>${owner}</td><td><div class="project-shortcut">${actions || '—'}</div></td></tr>`
+        : `<article class="card project-card">${name}<div class="project-shortcut"><small>测试负责人 · ${owner}</small>${actions}</div>${brief}${plan}</article>`
     }
     const filters = [['all','全部项目',all.length],['active','未归档',all.filter(p => !p.archived).length],
       ['archived','已归档',all.filter(p => p.archived).length],['quality','待处理质量',withQuality.size],
@@ -364,8 +442,8 @@ export function mountPm(root, options) {
       <div class="project-results-heading"><h2 id="project-results-title">项目进度</h2><span class="pill outline" role="status">${list.length} 个项目</span>${state.query || state.filter !== 'all' ? button('清除筛选','reset-project-filters','x','mini') : ''}${stats}</div>
       <div class="toolbar"><div class="filter-tabs" role="group" aria-label="项目范围">${filters.map(([key,text,n]) => `<button class="filter-tab ${key === state.filter ? 'active' : ''}" data-action="filter-project" data-value="${key}" aria-pressed="${key === state.filter}">${text}<small>${n}</small></button>`).join('')}</div>
       <span class="spacer"></span><label class="search">${icon('search')}<input id="project-search" type="search" aria-label="搜索项目" placeholder="名称、编号或负责人" value="${esc(state.query)}"></label>
-      <div class="view-toggle" aria-label="项目显示方式">${[['list','列表显示','list'],['grid','卡片显示','layout-grid']].map(([key,label,ico]) => `<button data-action="layout" data-value="${key}" class="${state.layout === key ? 'active' : ''}" aria-label="${label}" aria-pressed="${state.layout === key}">${icon(ico)}</button>`).join('')}</div></div>
-      ${!list.length ? `<div class="card">${emptyResult}</div>` : state.layout === 'list' ? `<div class="project-ledger">${table(['项目名称 / 编号','<div class="ledger-head"><span>项目状态</span> <span>关键节点</span> <span>最高风险</span></div>','测试负责人'],list.map(projectItem))}</div>` : `<div class="grid3 project-tiles">${list.map(projectItem).join('')}</div>`}</section>
+      <div class="view-toggle" aria-label="项目显示方式">${[['list','列表显示','list'],['grid','卡片显示','layout-grid'],['schedule','节点时间轴','git-branch']].map(([key,label,ico]) => `<button data-action="layout" data-value="${key}" class="${state.layout === key ? 'active' : ''}" aria-label="${label}" title="${label}" aria-pressed="${state.layout === key}">${icon(ico)}${key === 'schedule' ? '<span>时间轴</span>' : ''}</button>`).join('')}</div></div>
+      ${!list.length ? `<div class="card">${emptyResult}</div>` : state.layout === 'schedule' ? '<div data-node-schedule></div>' : state.layout === 'list' ? `<div class="project-ledger">${table(['项目名称 / 编号','<div class="ledger-head"><span>项目状态</span> <span>关键节点</span> <span>最高风险</span></div>','测试负责人','我的下一步'],list.map(projectItem))}</div>` : `<div class="grid3 project-tiles">${list.map(projectItem).join('')}</div>`}</section>
       <div class="overview-bottom"><section id="priority-todo" tabindex="-1" class="card" aria-label="待处理质量事项"><div class="card-head"><div><h2>待处理质量事项</h2><p>共 ${items.length} 项${items.length > 4 && !state.qualityExpanded ? ' · 显示前 4 项' : ''}</p></div>
       ${items.length > 4 ? `<button id="quality-expand" class="text-link" data-action="quality-expand" aria-expanded="${!!state.qualityExpanded}">${state.qualityExpanded ? '收起' : '查看全部'}</button>` : ''}</div>
       ${items.length ? `<ul class="quality-list">${preview.map(qualityRow).join('')}</ul>` : empty('暂无待处理质量事项','当前范围内没有未闭环的问题、Bug 或变更影响。')}</section>
@@ -393,14 +471,18 @@ export function mountPm(root, options) {
     const firstHref = first && (first.task || first.record) ? '#/tasks?' + new URLSearchParams({project:p.id,detail:first.task ? 'task' : 'source',itemProject:p.id,taskType:first.type,task:first.task,worklog:first.record,itemStage:first.stage}) : inboxHref
     const taskLine = p.archived ? '' : `<div class="project-todo-line"><a class="text-link" href="${esc(inboxHref)}">我的待办 ${todos.length} 项</a>
       ${first ? `<span>${esc(first.title)} · ${esc(first.owner)}</span><a class="text-link" href="${esc(firstHref)}">${esc(first.task ? inboxActionLabel(first) : first.record ? '查看来源记录' : '查看项目待办')}</a>` : ''}</div>`
-    const projectHeader = `${contextBar}<header class="project-title"><h1>${esc(p.name)}</h1><span class="mono">${esc(p.code)}</span></header>
+    const quickLog = s.applicable && !['COMPLETED','CANCELLED'].includes(s.status) && canWrite(identity,p) ? button('记录阶段工作','wl-new','plus','mini',{project:p.id,stage:s.id}) : ''
+    const projectHeader = `${contextBar}<header class="project-title"><h1>${esc(p.name)}</h1><span class="mono">${esc(p.code)}</span>
+      <div class="signal-actions">${quickLog}${linkButton('阶段记录','wl-context-records',{project:p.id,stage:s.key})}
+        ${linkButton('阶段功能 · ' + tabs.length + ' ↓','jump-stage-tabs',{project:p.id})}</div>
+      ${Number.isFinite(stats.progress) ? `<div data-flow-orbit="${stats.progress}"></div>` : ''}</header>
       ${projectBrief(p,'twin')}<div class="twin-tools">${taskLine}<details id="project-tools-${esc(p.id)}" class="project-management project-disclosure"><summary>更多项目操作</summary><div class="project-tools">${management}</div>
       ${p.description ? `<p>${esc(p.description)}</p>` : ''}</details></div>
       ${p.archived ? `<div class="archived-banner">${icon('archive')}已归档 · ${esc(p.archived.evidence)} · ${date(p.archived.at,true)}</div>` : p.paused ? notice('项目已暂停。暂停期间保留历史进度，暂停新的执行。','amber','pause') : ''}
       ${p.legacySummary ? notice('已保留旧原型数据。' + linkButton('查看原始资料','legacy-records'),'amber') : ''}`
     const stageActions = `${canWrite(identity,p) ? button('阶段配置', 'stage-settings', 'sliders-horizontal') : ''}${!p.archived && s.applicable && manages(identity,p) ? s.status === 'COMPLETED' ? button('申请重开', 'stage-reopen', 'rotate-ccw') : `${['EXECUTING', 'PAUSED'].includes(s.status) ? button(s.status === 'PAUSED' ? '恢复阶段' : '暂停阶段', 'stage-pause', s.status === 'PAUSED' ? 'play' : 'pause') : button('核验并启动', 'stage-start', 'play', 'primary')}${s.status === 'EXECUTING' ? button('阶段准出', 'stage-complete', 'badge-check', 'primary') : ''}` : ''}`;
     const legacyNotice=(p.legacyImpactBacklog||[]).length?notice(`${p.legacyImpactBacklog.length} 项历史事项的来源阶段尚待确认，确认并闭环前不能归档。${linkButton('查看并确认归属','legacy-impact-list')}`,'amber'):'';
-    return `<div class="pm-twin-detail">${projectHeader}${phasePanel(p,true)}${legacyNotice}${stagePanel(p,s,stats,progress)}<div class="stage-heading"><div>${pill(`第 ${esc(s.cycle)} 周期`, 'outline')}<p>${esc(D.STAGES.find(x => x.key === s.key).description)} · 负责人 ${esc(s.owner)} · 流程 v${esc(s.configVersion)}</p></div><div class="page-actions">${stageActions}</div></div><div class="stage-tabs" role="navigation" aria-label="阶段工作区">${tabs.map(([key, name, n]) => `<button id="stage-tab-${key}" data-action="tab" data-tab="${key}" ${tab === key ? 'aria-current="page"' : ''} class="${tab === key ? 'active' : ''}">${name}${n ? `<span class="tab-count">${n}</span>` : ''}</button>`).join('')}</div><section class="stage-content" aria-labelledby="stage-tab-${tab}">${({ overview: overviewPanel, checks: checksPanel, documents: documentsPanel, execution: executionPanel, defects: defectsPanel, tasks: tasksPanel, collaboration: collaborationPanel, changes: changesPanel, history: historyPanel })[tab](p, s, g, progress)}</section><div class="project-work-summary">${W.projectSummary(p, s)}</div></div>`;
+    return `<div class="pm-twin-detail">${projectHeader}<div class="stage-quick"><strong>当前测试阶段 · ${esc(s.name)}</strong>${button('查看阶段任务','jump-tasks','arrow-right','primary',{project:p.id})}</div><details class="node-fold" id="timeline-${esc(p.id)}"><summary>项目节点与完整时间线 · ${esc(p.currentPhaseInfo?.name || '查看计划')}</summary>${phasePanel(p,true)}</details>${legacyNotice}${stagePanel(p,s,stats,progress)}<div class="stage-heading"><div>${pill(`第 ${esc(s.cycle)} 周期`, 'outline')}<p>${esc(D.STAGES.find(x => x.key === s.key).description)} · 负责人 ${esc(s.owner)} · 流程 v${esc(s.configVersion)}</p></div><div class="page-actions">${stageActions}</div></div><div class="stage-tabs" role="navigation" aria-label="阶段工作区">${tabs.map(([key, name, n]) => `<button id="stage-tab-${key}" data-action="tab" data-tab="${key}" ${tab === key ? 'aria-current="page"' : ''} class="${tab === key ? 'active' : ''}">${name}${n ? `<span class="tab-count">${n}</span>` : ''}</button>`).join('')}</div><section class="stage-content" aria-labelledby="stage-tab-${tab}">${({ overview: overviewPanel, checks: checksPanel, documents: documentsPanel, execution: executionPanel, defects: defectsPanel, tasks: tasksPanel, collaboration: collaborationPanel, changes: changesPanel, history: historyPanel })[tab](p, s, g, progress)}</section><div class="project-work-summary">${W.projectSummary(p, s)}</div></div>`;
   }
   function gateRows(rows, p, s) {
     const quality = projectQualityItems(p).filter(row => row.stage.id === s.id)
@@ -506,7 +588,7 @@ export function mountPm(root, options) {
     const heading = `<div class="section-title"><div><h2>${closeout ? '项目收尾' : '交付任务与节点'}</h2><p>任务、时间线和阶段流程读取同一份记录；完成须有成果及独立验证</p></div><div class="flex"><div class="view-toggle"><button class="${state.taskLayout === 'list' ? 'active' : ''}" data-action="task-layout" data-value="list" aria-label="任务列表">${icon('list')}</button><button class="${state.taskLayout === 'timeline' ? 'active' : ''}" data-action="task-layout" data-value="timeline" aria-label="任务时间线">${icon('git-branch')}</button></div>${!closeout && !p.archived && stage()?.applicable && stage()?.status !== 'COMPLETED' && manages(identity,p) ? button('新增任务', 'new-task', 'plus') : ''}</div></div>`;
     if (state.taskLayout === 'timeline' && !tasks.length) return heading + empty('该阶段暂无交付任务','任务列表和时间线会同步显示已派发的任务。')
     if (state.taskLayout === 'timeline') return heading + `<section class="card card-pad"><div class="timeline">${[...tasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).map(t => `<div class="timeline-item"><div class="flex">${linkButton(t.title, 'task-detail', { id: t.id, project: p.id })}<span class="spacer"></span>${status(t.status)}${duePill(t)}</div><time>计划 ${date(t.due)} · ${esc(t.owner)}${t.completedAt ? ' · 完成 ' + date(t.completedAt, true) : ''}</time><p class="muted small" style="margin-top:5px">${esc(t.evidence || '待提交交付成果')}</p></div>`).join('')}</div></section>`;
-    return heading + table(['任务 / 交付物', '责任人', '办理状态', '计划完成', '完成依据', '操作'], tasks.map(t => `<tr><td class="title-cell"><strong>${esc(t.title)}</strong><small>${esc(p.stages.find(x => x.id === t.stageId)?.name || '项目收尾')}</small></td><td>${esc(t.owner)}</td><td>${status(t.status)}</td><td class="muted">${date(t.due)}<div style="margin-top:4px">${duePill(t)}</div></td><td><span class="line-clamp muted">${esc(t.evidence || '待提交成果')}</span><small class="wl-cell-note">${W.logCount(p, t)} 条工作记录</small></td><td>${linkButton(t.status === 'IN_REVIEW' && reviewAllowed(p,t) ? '验证' : ['TODO','IN_PROGRESS'].includes(t.status) && workAllowed(p,t) ? '办理' : '查看', 'task-detail', { id: t.id, project: p.id })}</td></tr>`), '该阶段暂无交付任务', `${tasks.length} 项任务 · 初始日期为草案 · 提醒按周一至周五估算，不含调休配置`);
+    return heading + table(['任务 / 交付物', '责任人', '办理状态', '计划完成', '完成依据', '操作'], tasks.map(t => `<tr><td class="title-cell">${linkButton(t.title, 'task-detail', {id:t.id, project:p.id})}<small>${esc(p.stages.find(x => x.id === t.stageId)?.name || '项目收尾')}</small></td><td>${esc(t.owner)}</td><td>${status(t.status)}</td><td class="muted">${date(t.due)}<div style="margin-top:4px">${duePill(t)}</div></td><td><span class="line-clamp muted">${esc(t.evidence || '待提交成果')}</span><small class="wl-cell-note">${W.logCount(p, t)} 条工作记录</small></td><td>${linkButton(t.status === 'IN_REVIEW' && reviewAllowed(p,t) ? '验证' : ['TODO','IN_PROGRESS'].includes(t.status) && workAllowed(p,t) ? '办理' : '查看', 'task-detail', { id: t.id, project: p.id })}</td></tr>`), '该阶段暂无交付任务', `${tasks.length} 项任务 · 初始日期为草案 · 提醒按周一至周五估算，不含调休配置`);
   }
   function collaborationPanel(p, s) {
     const x = s.external;
@@ -565,7 +647,7 @@ export function mountPm(root, options) {
     const optionsHtml = (items, value) => items.map(([id,label]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(label)}</option>`).join('')
     const filters = `<section class="card inbox-filters" aria-label="待办筛选"><div class="inbox-selects"><label for="todo-project">项目<select id="todo-project">${optionsHtml([['','全部项目'],...projects.map(p => [String(p.id),p.name])],route.projectId || '')}</select></label><label for="todo-due">期限<select id="todo-due">${optionsHtml(deadlines,dueFilter)}</select></label></div><div class="inbox-status" role="group" aria-label="按办理状态筛选">${states.map(([key,label]) => `<button type="button" id="todo-filter-${key}" aria-pressed="${key === statusFilter}" data-action="todo-filter" data-value="${key}">${label} <b>${counts[key]}</b></button>`).join('')}</div></section>`
     const emptyBody = inScope.length ? empty('没有符合筛选的待办','可调整状态或期限。','clear-inbox-filters','清除状态和期限筛选') : empty('暂无待处理事项',selected ? '本项目没有关联有效工作记录的活动任务。' : '当前参与的项目中没有关联有效工作记录的活动任务。')
-    return `<section class="inbox-page"><header class="inbox-heading">${title}<p>${selected ? esc(selected.name) : '全部项目 · ' + projects.length + ' 个可参与项目'} · ${inScope.length} 项活动待办</p></header>${selected ? projectBrief(selected) : globalRisk}${filters}<div id="todo-list" class="todo-list" tabindex="-1"><p class="todo-count-label" role="status">当前筛选显示 ${visible.length} 项，项目范围内共 ${inScope.length} 项待办</p>${groupHtml || `<div class="card">${emptyBody}</div>`}</div><details class="inbox-guide"><summary>状态办理说明</summary><p>负责人接收并办理任务。待评审的交付由有资格的测试主管独立审核；本人提交的交付显示为等待复核。</p></details></section>`
+    return `<section class="inbox-page"><header class="inbox-heading">${title}<p>${selected ? esc(selected.name) : '全部项目 · ' + projects.length + ' 个可参与项目'} · <button type="button" class="text-link" data-action="jump-record-queue">工作记录待办 ${inScope.length} 项</button></p></header><div data-assigned></div><h2 class="record-queue">工作记录待办</h2>${filters}<div id="todo-list" class="todo-list" tabindex="-1"><p class="todo-count-label" role="status">当前筛选显示 ${visible.length} 项，项目范围内共 ${inScope.length} 项待办</p>${groupHtml || `<div class="card">${emptyBody}</div>`}</div>${selected ? projectBrief(selected) : globalRisk}<details class="inbox-guide"><summary>状态办理说明</summary><p>负责人接收并办理任务。待评审的交付由有资格的测试主管独立审核；本人提交的交付显示为等待复核。</p></details></section>`
   }
   function showForm(title, subtitle, fields, submit, options = {}) {
     closeModal(true); modalContext = { submit, commandId: crypto.randomUUID(), dirty: false, returnFocus: doc.activeElement };
@@ -576,6 +658,16 @@ export function mountPm(root, options) {
     closeModal(true); modalContext = { dirty: false, returnFocus: doc.activeElement };
     $('#modal-root').innerHTML = `<div class="modal-overlay"><section class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-header"><div><h2 id="modal-title">${esc(title)}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div><button class="icon-button" data-action="close-modal" aria-label="关闭对话框">${icon('x')}</button></div><div class="modal-body">${body}</div><div class="modal-foot">${actions}${button('关闭', 'close-modal')}</div></section></div>`;
      focusAfter('.modal-header button');
+  }
+  function dismissModal() {
+    const back = modalContext?.back
+    if (!closeModal()) return
+    if (back) back()
+    else returnToSource()
+  }
+  function returnToSource() {
+    if (route.page === 'tasks') options.closeInboxItem?.()
+    else if (route.page === 'project') options.returnToWorkbench?.()
   }
   function closeModal(force = false) { if (!force && state.busy) return false; if (!force && modalContext?.dirty && !window.confirm('输入尚未保存，确认放弃吗？')) return false; const focus = modalContext?.returnFocus; $('#modal-root').innerHTML = ''; clearTimeout(focusTimer); modalContext = null; if (focus?.isConnected) focus.focus({preventScroll:true}); return true; }
   function readOnly() { const p = project(), s = stage(); if (p?.archived || s?.status === 'COMPLETED' || s && !s.applicable) { toast('当前记录只读', '归档项目、已完成阶段或已裁剪阶段不能直接修改。', true); return true; } return false; }
@@ -626,6 +718,31 @@ export function mountPm(root, options) {
       return plan
     })
   }
+  function profileSections(creating) {
+    const jumps = doc.createElement('nav')
+    jumps.className = 'form-jumps'
+    jumps.setAttribute('aria-label','档案分区')
+    for (const [name,label] of [[creating ? 'code' : 'name','基本信息'],['chief','责任分工'],['basis','依据与时间'],['currentPhase','阶段计划']]) {
+      const field = $('#pm-form')?.elements.namedItem(name)?.closest('.field')
+      if (!field) continue
+      const heading = doc.createElement('h3')
+      heading.className = 'form-section'
+      heading.id = 'profile-section-' + name
+      heading.tabIndex = -1
+      heading.textContent = label
+      field.before(heading)
+      const jump = doc.createElement('button')
+      jump.type = 'button'
+      jump.textContent = label
+      jump.setAttribute('aria-controls',heading.id)
+      jump.addEventListener('click', () => {
+        heading.focus({ preventScroll:true })
+        heading.scrollIntoView?.({ block:'start' })
+      })
+      jumps.append(jump)
+    }
+    $('.modal-header').append(jumps)
+  }
   function profileForm(p) {
     const value = p || {}, creating = !p;
     const phases = creating ? (model.phaseDefinitions || []) : [];
@@ -647,6 +764,7 @@ export function mountPm(root, options) {
         if (created) go(stagePath(created, D.currentStage(created)), true)
       }
     }, { wide: true, before:info('项目负责人（平台账号）', creating ? identity.name : value.lead), label: creating ? '保存项目草案' : '保存档案', note: '草稿允许先登记已知事实；正式准入前需要补齐依据、计划及责任。现实外部角色不因此创建平台账号。' });
+    profileSections(creating)
   }
   function inputForm(p, s) {
     if (readOnly()) return;
@@ -684,10 +802,42 @@ export function mountPm(root, options) {
       if (mayWithdraw(p,t)) actions.push(button('撤回提交', 'task-action', 'undo-2', '', {project:p.id, id, actionkind:'withdraw'}))
       if (reviewAllowed(p,t)) actions.push(button('退回', 'task-action', 'undo-2', '', {project:p.id, id, actionkind:'reject'}), button('独立验证', 'task-action', 'check', 'primary', {project:p.id, id, actionkind:'verify'}))
     } else if (!locked && ['TODO','IN_PROGRESS'].includes(t.status) && workAllowed(p,t)) {
-      if (t.status === 'TODO') actions.push(button('接收并开始', 'task-action', 'play', '', {project:p.id, id, actionkind:'start'}))
-      actions.push(button('提交交付成果', 'task-action', 'send', 'primary', {project:p.id, id, actionkind:'submit'}))
+      if (t.status === 'TODO') actions.push(button('接收并开始', 'task-action', 'play', 'primary', {project:p.id, id, actionkind:'start'}))
+      actions.push(button('提交交付成果', 'task-action', 'send', t.status === 'TODO' ? '' : 'primary', {project:p.id, id, actionkind:'submit'}))
     }
-    showDetail(t.title, `${p.name} · ${s?.name || '项目收尾'}`, `<div class="info-grid two">${info('任务状态', labels[t.status]?.[0])}${info('责任人', t.owner)}${info('计划完成', date(t.due))}${info('交付成果', t.evidence)}${info('独立验证人', t.verifiedBy)}${info('实际完成', t.completedAt ? date(t.completedAt, true) : '')}</div>${W.taskRecords(p, t)}`, actions.join(''));
+    const history = model.audit.filter(a => a.type === 'TASK_ACTION' && a.projectId === p.id && a.objectId === id)
+      .sort((a,b) => Date.parse(b.at) - Date.parse(a.at))
+    const trail = history.length ? `<details class="task-trail"><summary>办理记录 · ${history.length}</summary><ol>${history.map(a =>
+      `<li><strong>${esc(a.action)}</strong><span>${esc(a.actor)} · ${esc(date(a.at,true))}</span>${a.details?.conclusion ? `<p>${esc(a.details.conclusion)}</p>` : ''}</li>`
+    ).join('')}</ol></details>` : ''
+    showDetail(t.title, `${p.name} · ${s?.name || '项目收尾'}`, `<div class="info-grid two">${info('任务状态', labels[t.status]?.[0])}${info('责任人', t.owner)}${info('计划完成', date(t.due))}${info('交付成果', t.evidence)}${info('独立验证人', t.verifiedBy)}${info('实际完成', t.completedAt ? date(t.completedAt, true) : '')}</div>${trail}${W.taskRecords(p, t)}`, actions.join(''));
+    modalContext.task = t
+  }
+
+  function taskActionForm(p, t, kind) {
+    const steps = {
+      start: ['接收并开始任务', '开始任务', 'IN_PROGRESS', '开始后可记录进展，准备好成果后再提交。'],
+      submit: ['提交交付成果', '提交验证', 'IN_REVIEW', '提交后由独立验证人复核。待审期间可撤回本次提交。'],
+      withdraw: ['撤回待审提交', '确认撤回', 'IN_PROGRESS', '撤回后可补充成果并再次提交。'],
+      reject: ['退回任务', '退回修改', 'IN_PROGRESS', '退回后由负责人补充成果，再次提交验证。'],
+      verify: ['独立验证任务', '验证通过', 'DONE', '请核对交付成果。验证通过后任务将计入已完成。'],
+    }
+    if (!Object.hasOwn(steps, kind)) return
+    const [heading, label, next, hint] = steps[kind]
+    const fromDetail = modalContext?.task === t
+    const stage = p.stages.find(s => s.id === t.stageId) || null
+    const fields = ['start','withdraw'].includes(kind) ? [] : [kind === 'submit'
+      ? ['evidence','交付成果与证据','textarea','',true]
+      : ['conclusion',kind === 'reject' ? '退回原因' : '验证结论','textarea','',true]]
+    const before = `<div class="task-transition"><div>${status(t.status)} ${icon('arrow-right')} ${status(next)}</div>
+      <p>${esc(hint)}</p>${t.evidence ? `<blockquote><strong>已提交成果</strong>${esc(t.evidence)}</blockquote>` : ''}</div>`
+    showForm(heading, t.title, fields, v => perform('TASK_ACTION', { ...v, id:t.id, action:kind }, { project:p, stage }), { label, before })
+    if (fromDetail) {
+      modalContext.back = () => {
+        taskDetail(p, t.id)
+        focusAfter(`[data-actionkind="${kind}"]`)
+      }
+    }
   }
   function defectDetail(p, s, id) {
     const x = s.defects.find(x => x.id === id); if (!x) return;
@@ -721,13 +871,18 @@ export function mountPm(root, options) {
       }
       case 'brief-phase': {
         if (route.page === 'project' && String(route.projectId) === String(p.id)) {
+          const fold = $('.node-fold')
+          if (fold) fold.open = true
           $('#project-phases')?.scrollIntoView?.({block:'start'})
           $('#node-plan-toggle')?.focus({preventScroll:true})
         } else go('#/project/' + encodeURIComponent(p.id) + '?focus=nodes')
         break
       }
       case 'all-projects': go('#/projects'); break;
-      case 'open-project': go(stagePath(p,p.classification === 'CONTROLLED' ? null : D.currentStage(p))); break;
+      case 'open-project':
+        launch = { id:p.id, origin:projectOrigin(element), at:performance.now() }
+        go(stagePath(p,p.classification === 'CONTROLLED' ? null : D.currentStage(p)))
+        break
       case 'open-item': go(stagePath(p, s, data.tab || 'overview')); break;
       case 'quality-source': {
         const collection = {issue:'issues', defect:'defects', impact:'impacts'}[data.kind]
@@ -774,6 +929,19 @@ export function mountPm(root, options) {
         break;
       }
       case 'stage': state.batchId = null; state.selectedCase = null; return go(stagePath(p, s, 'overview'), false, options.navigateStage);
+      case 'jump-record-queue':
+        $('#todo-list')?.focus({preventScroll:true})
+        $('#todo-list')?.scrollIntoView?.({block:'start'})
+        break
+      case 'jump-stage-tabs':
+        $('.stage-tabs .active')?.focus({preventScroll:true})
+        $('.stage-tabs')?.scrollIntoView?.({block:'start'})
+        break
+      case 'jump-tasks':
+        if (route.tab !== 'tasks') await go(stagePath(p, stage(), 'tasks'))
+        $('#stage-tab-tasks')?.focus({preventScroll:true})
+        $('.stage-tabs')?.scrollIntoView?.({block:'start'})
+        break
       case 'tab': go(stagePath(p, s, data.tab)); break;
       case 'todo-project': return options.filterInbox({project:data.project})
       case 'todo-filter': return options.filterInbox({status:data.value})
@@ -797,7 +965,7 @@ export function mountPm(root, options) {
         byId('project-search')?.focus({ preventScroll: true });
         break;
       case 'dismiss-toast': $('#toast-root').innerHTML = ''; break;
-      case 'close-modal': if (closeModal() && route.page === 'tasks') options.closeInboxItem?.(); break;
+      case 'close-modal': dismissModal(); break;
       case 'new-project': profileForm(); break;
       case 'project-members': options.openMembers?.(); break;
       case 'gate-evidence': {
@@ -911,7 +1079,7 @@ export function mountPm(root, options) {
       }
       case 'new-task': if (!p?.archived && s?.status !== 'COMPLETED' && s?.applicable) showForm('新增交付任务', '计划与完成证据分别记录', [['title', '任务标题', 'text', '', true], ['ownerId', '负责人账号', 'select', identity.id, true, (p.assignees || [identity]).map(a => [a.id, a.username ? `${a.name}（${a.username}）` : a.name])], ['stageId', '所属阶段', 'select', s?.id || '', false, [['', '项目收尾'], ...p.stages.filter(x => x.applicable && x.status !== 'COMPLETED').map(x => [x.id, x.name])]], ['due', '计划完成', 'date', '']], v => perform('TASK_CREATE', v, { stage: null })); break;
       case 'task-detail': taskDetail(p, id); break;
-      case 'task-action': { const kind = data.actionkind, t = p.tasks.find(x => x.id === id), taskStage = p.stages.find(x => x.id === t.stageId) || null; showForm(({ start: '接收并开始任务', submit: '提交交付成果', withdraw: '撤回待审提交', verify: '独立验证任务', reject: '退回任务' })[kind], t.title, ['start','withdraw'].includes(kind) ? [] : [[kind === 'submit' ? 'evidence' : 'conclusion', kind === 'submit' ? '交付成果与证据' : '验证结论', 'textarea', '', true]], v => perform('TASK_ACTION', { ...v, id, action: kind }, { project: p, stage: taskStage })); break; }
+      case 'task-action': taskActionForm(p, p.tasks.find(x => x.id === id), data.actionkind); break;
       case 'external-edit': if (!readOnly()) showForm('维护第三方协同信息', '外部联系人为文本登记，不创建平台账号', [['organization', '测评机构', 'text', s.external.organization, true], ['contact', '联系人与沟通渠道', 'text', s.external.contact, true], ['scope', '委托范围', 'textarea', s.external.scope, true], ['planned', '计划测试时间', 'date', s.external.planned], ['handover', '交接确认 / 版本清单', 'text', s.external.handover], ['report', '最终外部报告编号及版本', 'text', s.external.report], ['conclusion', '内部确认结论及依据', 'textarea', s.external.conclusion]], v => perform('EXTERNAL_SAVE', v), { note: '修改外部报告或结论后需重新独立确认。第三方报告为外来资料，不在项目管理内生成。' }); break;
       case 'external-verify': showForm('独立确认第三方报告', '核对最终外部报告与内部结论，保存确认记录', [], () => perform('EXTERNAL_VERIFY', {})); break;
       case 'new-collab': showForm('新增第三方协同事项', '配合事项和整改问题逐项闭环', [['title', '事项 / 问题内容', 'textarea', '', true], ['kind', '事项性质', 'select', '配合事项', true, ['配合事项', '送测交接', '整改问题']], ['ownerId', '负责人账号', 'select', identity.id, true, (p.assignees || [identity]).map(a => [a.id, a.username ? `${a.name}（${a.username}）` : a.name])], ['due', '计划完成', 'date', '']], v => perform('COLLAB_CREATE', v)); break;
@@ -1044,7 +1212,7 @@ export function mountPm(root, options) {
   });
   on('keydown', event => {
     if (event.key === 'Escape') {
-      if (modalContext && closeModal() && route.page === 'tasks') options.closeInboxItem?.();
+      if (modalContext) dismissModal()
     }
     if (event.key === 'Tab' && $('.modal')) { const els = [...root.querySelectorAll('.modal button:not([disabled]),.modal input,.modal textarea,.modal select,.modal a[href]')].filter(x => x.getClientRects().length), first = els[0], last = els.at(-1); if (event.shiftKey && doc.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first?.focus(); } }
   });
@@ -1062,6 +1230,6 @@ export function mountPm(root, options) {
     if ('route' in next) route = next.route
     render()
   }
-  function destroy() { disposed = true; renderVue(null, portfolio); listeners.abort(); clearTimeout(toastTimer); clearTimeout(focusTimer); clearInterval(refreshTimer); root.replaceChildren(); root.classList.remove('pm-content') }
+  function destroy() { disposed = true; renderVue(null, schedule); renderVue(null, orbit); renderVue(null, assigned); renderVue(null, portfolio); listeners.abort(); clearTimeout(toastTimer); clearTimeout(focusTimer); clearInterval(refreshTimer); root.replaceChildren(); root.classList.remove('pm-content') }
   render(); refreshTimer = setInterval(tick, 1000); return { update, destroy, action, canLeave }
 }

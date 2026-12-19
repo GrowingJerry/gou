@@ -249,7 +249,7 @@ const formatTime = (t) => (t ? new Date(t).toLocaleString('zh-CN', { hour12: fal
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm(`确定删除登录态「${row.name}」吗？`, '警告',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
   } catch {
     return
   }

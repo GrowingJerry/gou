@@ -14,7 +14,7 @@ const taskOf = log => log?.pm_task_id ? {id:String(log.pm_task_id),pm:true,title
 function fields(log) {
   const task = taskOf(log)
   return {projectId:log ? String(log.project_id) : props.projectId || '', stage:log?.stage || props.stage || 'project',
-    taskId:task?.id || 'none', pmTask:!!task?.pm, work_date:log?.work_date || props.day || props.today,
+    taskId:task?.id || (log ? 'none' : ''), pmTask:!!task?.pm, work_date:log?.work_date || props.day || props.today,
     hours:log?.hours ?? '', content:log?.content || '', outcome:log?.outcome || '', original:log?.original || ''}
 }
 const form = ref({...fields(entry),...props.prefill})
@@ -52,6 +52,9 @@ const selectedTask = computed({
     form.value.pmTask = !!task?.pm
   },
 })
+const linked = computed(() => props.prefill?.taskId && selectedTask.value && selectedTask.value !== 'none'
+  ? taskOptions.value.find(task => task.value === selectedTask.value) : null)
+const editLink = ref(false)
 const title = computed(() => ({ natural: '自然语言记录工作', create: '确认工作记录', correct: '更正工作记录',
   detail: '工作记录详情', void: '作废工作记录' })[step.value])
 let lastPayload = '', key = ''
@@ -60,6 +63,7 @@ function recognize() {
   if (props.loadingTasks) return
   if (!raw.value.trim()) { error.value = '请输入工作记录原文。'; return }
   form.value = parseWorkText(raw.value, props.projects, props.tasks, props.today)
+  if (form.value.taskId === 'none') form.value.taskId = ''
   error.value = ''
   emit('draft', raw.value)
   recognized.value = true
@@ -166,7 +170,8 @@ async function submit() {
         : step === 'void' ? '原文及历史保留；日历和分析不再计入本条记录'
         : recognized ? '检查预填字段，确认后一次保存并同步关联视图' : '记录一次，任务、日历、项目概览与统计共同引用' }}</p>
       <template v-if="step === 'natural'">
-        <label>工作记录原文*<textarea v-model="raw" required maxlength="4000" rows="5" @input="emit('draft', raw)" /></label>
+        <label><span>工作记录原文*<small class="entry-counter" aria-hidden="true">{{ raw.length }} / 4000</small></span>
+          <textarea v-model="raw" required maxlength="4000" rows="5" placeholder="例如，今天在项目中完成接口回归，整理了复核材料，用时 2 小时。" @input="emit('draft', raw)" /></label>
         <p class="wb-muted">支持今天、昨天、具体日期、项目名或编号、测试阶段、任务名称和工时。无法唯一识别时需手动选择。</p>
       </template>
       <template v-else-if="step === 'void'">
@@ -175,23 +180,36 @@ async function submit() {
       </template>
       <template v-else>
         <div v-if="recognized" class="wb-callout">请核对识别结果：{{ form.projectId ? '项目已预填。' : '项目未能唯一识别，请手动选择。' }} 未识别的必填项请补齐。保存只记录过程，不完成任务或生成测试结论。</div>
-        <div class="wb-form-grid">
+        <div v-if="linked && !editLink" class="wb-linked">
+          <div><strong>{{ linked.label }}</strong><small>{{ projects.find(p => String(p.id) === form.projectId)?.name }} · {{ stages[form.stage] }} · {{ form.work_date }}</small></div>
+          <button type="button" class="wb-text" @click="editLink = true">调整关联</button>
+        </div>
+        <div v-show="!linked || editLink" class="wb-form-grid entry-group">
+          <h3 class="form-section">记录归属</h3>
           <label>工作日期*<input v-model="form.work_date" type="date" required :max="today" /></label>
           <label>记录人*<input :value="entry?.person || person" readonly /></label>
-          <label>所属项目*<select v-model="form.projectId" required :disabled="editing" @change="selectedTask = recognized ? '' : 'none'">
+          <label>所属项目*<select v-model="form.projectId" required :disabled="editing" @change="selectedTask = ''">
             <option value="">请选择项目</option><option v-for="p in projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
           </select></label>
-          <label>所属阶段*<select v-model="form.stage" required @change="selectedTask = 'none'">
-            <option value="">请选择阶段</option><option v-for="(label, value) in stages" :key="value" :value="value" :disabled="value !== 'project' && !form.projectId">{{ label }}</option>
+          <label>所属阶段*<select v-model="form.stage" required @change="selectedTask = ''">
+            <option value="">请选择阶段</option><option v-for="(label, value) in stages" :key="value" :value="value" :disabled="value !== 'project' && !form.projectId">{{ value === 'project' ? '项目级工作' : label }}</option>
           </select></label>
-          <label>关联任务*<select v-model="selectedTask" required>
+          <label class="wb-span">关联任务*<select v-model="selectedTask" required>
             <option value="">请选择任务或明确不关联</option><option value="none">不关联任务</option>
             <option v-for="task in taskOptions" :key="task.value" :value="task.value">{{ task.label }}</option>
           </select></label>
-          <label>实际工时（小时，可选）<input v-model="form.hours" type="number" step="0.01" min="0" max="24" /><small>可留空；按实际填写汇总，不推算</small></label>
-          <label class="wb-span">工作内容*<textarea v-model="form.content" required maxlength="4000" rows="3" /></label>
-          <label class="wb-span">成果说明*<textarea v-model="form.outcome" required maxlength="4000" rows="3" /></label>
-          <label class="wb-span">来源原文（可选）<textarea v-model="form.original" maxlength="4000" rows="3" /></label>
+          <small v-if="selectedTask === 'none'" class="wb-muted wb-span">独立记录会计入日历和统计，不会产生任务待办。</small>
+        </div>
+        <div class="wb-form-grid entry-outcome">
+          <h3 class="form-section">工作与成果</h3>
+          <label class="wb-span"><span>工作内容*<small class="entry-counter" aria-hidden="true">{{ form.content.length }} / 4000</small></span>
+            <textarea v-model="form.content" required maxlength="4000" rows="3" placeholder="记录今天具体完成了哪些工作" /></label>
+          <label class="wb-span"><span>成果说明*<small class="entry-counter" aria-hidden="true">{{ form.outcome.length }} / 4000</small></span>
+            <textarea v-model="form.outcome" required maxlength="4000" rows="3" placeholder="写明结果、交付物或仍待处理的问题" /></label>
+          <label>实际工时（小时，可选）<input v-model="form.hours" type="number" step="0.01" min="0" max="24" /></label>
+          <details class="wb-source" :open="!!entry?.original || recognized"><summary>来源原文（可选）</summary>
+            <textarea v-model="form.original" aria-label="来源原文" maxlength="4000" rows="3" />
+          </details>
           <label v-if="editing" class="wb-span">修改原因*<textarea v-model="reason" required maxlength="500" rows="3" /></label>
         </div>
         <p class="wb-muted">工时为 0–24 小时。更正保留旧值，作废保留原文。</p>
@@ -213,7 +231,7 @@ async function submit() {
       <div class="wb-dialog-actions">
         <span class="wb-muted">保存成功后追加操作记录</span>
         <button type="button" class="wb-button" :disabled="busy" @click="close">取消</button>
-        <button type="submit" form="wb-log-form" class="wb-button wb-primary" :disabled="busy || needsRefresh || step === 'natural' && loadingTasks">{{ busy ? '正在保存…' : step === 'natural' ? '识别并预填' : step === 'void' ? '确认作废' : editing ? '保存更正并留痕' : '确认保存并同步' }}</button>
+        <button type="submit" form="wb-log-form" class="wb-button wb-primary" :class="{ 'wb-danger':step==='void' }" :disabled="busy || needsRefresh || step === 'natural' && loadingTasks">{{ busy ? '正在保存…' : step === 'natural' ? '识别并预填' : step === 'void' ? '确认作废' : editing ? '保存更正并留痕' : '确认保存并同步' }}</button>
       </div>
     </template>
   </el-dialog>

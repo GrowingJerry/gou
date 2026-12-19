@@ -159,7 +159,7 @@ const handleFileChange = async (event) => {
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm(`确定删除项目文件「${row.name}」吗？删除后不可恢复。`, '警告',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' })
   } catch {
     return
   }

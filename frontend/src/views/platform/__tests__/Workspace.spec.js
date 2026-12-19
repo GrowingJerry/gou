@@ -11,6 +11,38 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
+describe('模块项目入口', () => {
+  async function openModule(props) {
+    const router = createRouter({ history:createMemoryHistory(), routes:[{ path:'/data-factory', component:Workspace }] })
+    await router.push('/data-factory')
+    return mount(Workspace, { global: { plugins:[router, ElementPlus] }, props })
+  }
+
+  it('仅列出传入的项目，同名时按 ID 定位，输入法确认时不进入', async () => {
+    const wrapper = await openModule({ projects:[{id:1,name:'测试'}, {id:2,name:'测试'}] })
+    const search = wrapper.get('.project-start input')
+    expect(wrapper.findAll('.project-start li')).toHaveLength(2)
+    await search.setValue('#2')
+    expect(wrapper.findAll('.project-start li')).toHaveLength(1)
+    await search.trigger('keydown.enter', { isComposing:true })
+    expect(wrapper.emitted('select-project')).toBeUndefined()
+    await search.trigger('keydown.enter')
+    expect(wrapper.emitted('select-project')).toEqual([['2']])
+    await search.setValue('无匹配')
+    await wrapper.get('.no-result button').trigger('click')
+    expect(wrapper.findAll('.project-start li')).toHaveLength(2)
+    await wrapper.get('.project-start li button').trigger('click')
+    expect(wrapper.emitted('select-project').at(-1)).toEqual(['1'])
+  })
+
+  it('项目无权访问时保留错误提示，不自动选用其他项目', async () => {
+    const wrapper = await openModule({ invalidProject:true, projects:[{id:1,name:'可访问'}] })
+    expect(wrapper.find('.project-start').exists()).toBe(false)
+    expect(wrapper.text()).toContain('项目不存在或你无权访问')
+    expect(wrapper.emitted('select-project')).toBeUndefined()
+  })
+})
+
 describe('无项目时的文档助手入口', () => {
   it('keeps the configured original assistant available from the document page', async () => {
     documentIntegrationEntry.mockResolvedValue({ url: 'http://127.0.0.1:8770/' })

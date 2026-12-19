@@ -173,15 +173,15 @@ const state = row => row.status_label || format(row.status || row.result)
     :page="page" :report-type="reportType" :loading="loading" :error="error" @navigate="navigate" @filter="filterReports"
     @refresh="refresh" @page="changePage" />
   <div v-else class="wb tool-workspace">
-    <div class="tool-actions">
-      <button class="wb-button" @click="navigate('config')"><Setting />{{ mode === 'zentao' ? '来源说明' : '连接与配置' }}</button>
-      <button v-if="mode === 'api' && manage" class="wb-button wb-primary" @click="navigate('contracts')"><VideoPlay />送测接口测试</button>
-      <button v-else-if="mode === 'performance' && manage" class="wb-button wb-primary" @click="navigate('config')"><VideoPlay />新建运行任务</button>
-    </div>
     <section class="wb-panel tool-engine">
       <div class="tool-engine-icon"><component :is="profile.icon" /></div>
-      <div><span class="wb-eyebrow">执行器与适配能力</span><h2>{{ profile.engine }}</h2><p>{{ profile.detail }}</p></div>
+      <div><h2>{{ profile.engine }}</h2><p>{{ profile.detail }}</p></div>
       <div class="tool-engine-state"><span class="wb-pill">{{ readState }}</span><small>{{ profile.note }}</small></div>
+      <div class="tool-actions">
+        <button class="wb-button" @click="navigate('config')"><Setting />{{ mode === 'zentao' ? '来源说明' : '连接与配置' }}</button>
+        <button v-if="mode === 'api' && manage" class="wb-button wb-primary" @click="navigate('contracts')"><VideoPlay />送测接口测试</button>
+        <button v-else-if="mode === 'performance' && manage" class="wb-button wb-primary" @click="navigate('config')"><VideoPlay />新建运行任务</button>
+      </div>
     </section>
     <section class="wb-panel tool-main">
       <div class="wb-tab-strip"><div role="tablist" aria-label="工具工作区">
@@ -283,4 +283,10 @@ const state = row => row.status_label || format(row.status || row.result)
 .tool-raw pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
 .wb-feedback { padding: 16px 20px; }
 @media (max-width: 850px) { .tool-engine { flex-wrap: wrap; } .tool-engine-state { margin-left: 0; max-width: none; justify-items: start; text-align: left; } .tool-links, .tool-stats { grid-template-columns: 1fr; } .tool-mapping dl > div { grid-template-columns: 1fr; } }
+.tool-engine > .tool-actions { margin-left:auto; }
+.tool-engine .tool-engine-state { align-items:flex-start; text-align:left; }
+.tool-workspace .tool-main td.wb-empty { padding-block:36px; font-size:14px; }
+@media(max-width:720px) {
+  .tool-engine > .tool-actions { margin:0; width:100%; justify-content:flex-start; }
+}
 </style>

@@ -2,7 +2,7 @@
   <div class="element-list">
     <el-card class="toolbar-card">
       <el-row :gutter="20" justify="space-between" align="middle">
-        <el-col :span="16">
+        <el-col :span="16" :xs="24" :sm="24">
           <!-- 搜索只作用于「全部元素」Tab；其余 Tab 各自有独立工具栏 -->
           <el-row v-show="activeTab === 'all'" :gutter="12">
             <el-col :span="12">
@@ -31,7 +31,7 @@
             </el-col>
           </el-row>
         </el-col>
-        <el-col :span="8" style="text-align: right">
+        <el-col :span="8" :xs="24" :sm="24" class="element-toolbar-actions">
           <el-button type="primary" @click="openCreateDialog">
             <el-icon><Plus /></el-icon>
             新建元素
@@ -82,17 +82,24 @@
                 <el-tag :type="statusTagType(row)" size="small" class="status-tag">{{ statusText(row) }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="310" fixed="right">
+            <el-table-column label="操作" :width="compact ? 92 : 310" fixed="right">
               <template #default="{ row }">
-                <el-button type="primary" link @click="openRepair(row)">改库</el-button>
-                <el-button type="primary" link @click="openEditDialog(row)">编辑</el-button>
-                <el-button type="primary" link @click="openMerge(row)">合并</el-button>
-                <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
-                <el-dropdown trigger="click" @command="(command) => handleRowCommand(command, row)">
-                  <el-button type="primary" link>更多</el-button>
+                <template v-if="!compact">
+                  <el-button type="primary" link @click="openRepair(row)">改库</el-button>
+                  <el-button type="primary" link @click="openEditDialog(row)">编辑</el-button>
+                  <el-button type="primary" link @click="openMerge(row)">合并</el-button>
+                  <el-button type="primary" link @click="openChangeLog(row)">查看留痕</el-button>
+                  <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
+                </template>
+                <el-dropdown v-else trigger="click" @command="(command) => handleRowCommand(command, row)">
+                  <el-button size="small" :aria-label="'操作 ' + row.name">操作 ▾</el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
+                      <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                      <el-dropdown-item command="repair">改库</el-dropdown-item>
+                      <el-dropdown-item command="merge">合并</el-dropdown-item>
                       <el-dropdown-item command="logs">查看留痕</el-dropdown-item>
+                      <el-dropdown-item command="delete" divided class="element-delete">删除</el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
@@ -305,6 +312,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { useCompactRows } from './useCompactRows'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search } from '@element-plus/icons-vue'
@@ -421,7 +429,13 @@ const openChangeLog = (row = null) => {
   changeLogVisible.value = true
 }
 
+const compact = useCompactRows()
+
 const handleRowCommand = (command, row) => {
+  if (command === 'edit') openEditDialog(row)
+  if (command === 'repair') openRepair(row)
+  if (command === 'merge') openMerge(row)
+  if (command === 'delete') handleDelete(row)
   if (command === 'logs') openChangeLog(row)
 }
 
@@ -640,7 +654,8 @@ const handleSubmit = async () => {
 }
 
 const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定要删除元素「${row.name}」吗？`, '警告', {
+  ElMessageBox.confirm(`确定要删除元素「${row.name}」吗？`, '删除元素', {
+    confirmButtonClass: 'ui-danger-confirm',
     confirmButtonText: '确定删除',
     cancelButtonText: '取消',
     type: 'warning',
@@ -714,6 +729,17 @@ onMounted(async () => {
   padding: 0;
 }
 
+.element-toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.element-toolbar-actions .el-button { margin: 0; }
+@media (min-width: 992px) { .element-toolbar-actions { row-gap: 6px; } }
+@media (max-width: 991px) {
+  .toolbar-card > :deep(.el-card__body > .el-row) { row-gap: 12px; }
+  .element-toolbar-actions { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .element-toolbar-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .element-list :deep(.el-card__body) { padding: 12px; }
+}
 .toolbar-card {
   margin-bottom: 20px;
 }

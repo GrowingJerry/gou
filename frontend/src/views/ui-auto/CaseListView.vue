@@ -92,7 +92,7 @@
           </el-button>
           <!-- US-ENTRY-01 BR-7：手建/上传脚本降级为高级入口（录制即所得为主路径，功能不删） -->
           <el-dropdown trigger="click" @command="handleAdvancedCommand">
-            <el-button text type="primary">
+            <el-button text type="primary" title="高级操作 · 手动新建用例">
               高级<el-icon><ArrowDown /></el-icon>
             </el-button>
             <template #dropdown>
@@ -179,20 +179,34 @@
             <span v-else style="color: var(--ui-muted)">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="340" fixed="right">
+        <el-table-column label="操作" :width="compact ? 92 : 350" fixed="right">
           <template #default="{ row }">
-            <el-button type="warning" link @click="openRunDialog('single', row)">执行</el-button>
-            <el-button type="primary" link @click="openEditDialog(row)">编辑</el-button>
-            <!-- US-ENTRY-02 BR-1：迭代正门——继承属性开新会话并绑定本用例 -->
-            <!-- #71：术语 tooltip——「重新录制」一句话说明 -->
-            <el-tooltip
-              content="开启新录制会话并绑定本用例，保存时覆盖本用例脚本（用例数不增、名称不变）"
-              placement="top"
-            >
-              <el-button type="primary" link @click="openRerecordDialog(row)">重新录制</el-button>
-            </el-tooltip>
-            <el-button type="success" link @click="openUploadDialog(row)">上传脚本</el-button>
-            <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
+            <el-dropdown v-if="compact" trigger="click" @command="cmd => rowAction(cmd, row)">
+              <el-button :aria-label="'操作 ' + row.name">操作 ▾</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="run">执行</el-dropdown-item>
+                  <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                  <el-dropdown-item command="record">重新录制</el-dropdown-item>
+                  <el-dropdown-item command="upload">上传脚本</el-dropdown-item>
+                  <el-dropdown-item command="delete" divided class="element-delete">删除</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+            <div v-else class="case-row-actions">
+              <el-button type="warning" link @click="openRunDialog('single', row)">执行</el-button>
+              <el-button type="primary" link @click="openEditDialog(row)">编辑</el-button>
+              <!-- US-ENTRY-02 BR-1：迭代正门——继承属性开新会话并绑定本用例 -->
+              <!-- #71：术语 tooltip——「重新录制」一句话说明 -->
+              <el-tooltip
+                content="开启新录制会话并绑定本用例，保存时覆盖本用例脚本（用例数不增、名称不变）"
+                placement="top"
+              >
+                <el-button type="primary" link @click="openRerecordDialog(row)">重新录制</el-button>
+              </el-tooltip>
+              <el-button type="success" link @click="openUploadDialog(row)">上传脚本</el-button>
+              <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -785,6 +799,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useCompactRows } from './useCompactRows'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown, ChatLineSquare, Plus, Search, VideoCamera, VideoPlay, MagicStick } from '@element-plus/icons-vue'
@@ -1059,7 +1074,7 @@ const removeSheetColumn = async (col) => {
       await ElMessageBox.confirm(
         `删除参数列「${col}」将清空该列在 ${affected} 行数据中的全部值，确定删除？`,
         '警告',
-        { confirmButtonText: '删除用例', closeOnClickModal: false, cancelButtonText: '取消', type: 'warning' },
+        { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '删除用例', closeOnClickModal: false, cancelButtonText: '取消', type: 'warning' },
       )
     } catch {
       return  // 取消：列与数据保留
@@ -1221,7 +1236,7 @@ const handleSubmit = async () => {
 
 const handleDelete = (row) => {
   ElMessageBox.confirm('删除后无法恢复此用例。', `删除用例「${row.name}」？`, {
-    confirmButtonText: '删除用例', closeOnClickModal: false,
+    confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '删除用例', closeOnClickModal: false,
     cancelButtonText: '取消',
     type: 'warning',
   })
@@ -1242,7 +1257,7 @@ const handleDelete = (row) => {
             await ElMessageBox.confirm(
               `该用例被 ${boundCount} 个用例绑定为前置${nameList ? `：${nameList}` : ''}，删除后自动解除绑定`,
               `删除用例「${row.name}」并解除绑定？`,
-              { confirmButtonText: '删除用例', closeOnClickModal: false, cancelButtonText: '取消', type: 'warning' },
+              { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '删除用例', closeOnClickModal: false, cancelButtonText: '取消', type: 'warning' },
             )
           } catch {
             return  // 取消强删：保留用例与绑定
@@ -1575,6 +1590,15 @@ const openRecordDialog = (mode = 'manual') => {
 }
 
 // 「高级 ▾」下拉命令（BR-7：手建用例降级入口）
+const compact = useCompactRows()
+function rowAction(command, row) {
+  if (command === 'run') openRunDialog('single', row)
+  if (command === 'edit') openEditDialog(row)
+  if (command === 'record') openRerecordDialog(row)
+  if (command === 'upload') openUploadDialog(row)
+  if (command === 'delete') handleDelete(row)
+}
+
 const handleAdvancedCommand = (cmd) => {
   if (cmd === 'create') openCreateDialog()
 }

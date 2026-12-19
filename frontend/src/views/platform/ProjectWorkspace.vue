@@ -154,10 +154,17 @@ async function navigate(hash, preserveStageScroll = false) {
   try { return await router.push(dest) }
   finally { if (stageNavigation === request) stageNavigation = null }
 }
-const options = () => ({...snapshot.value, route:target.value, navigate, navigateStage:hash => navigate(hash, true), openTodo, filterInbox, closeInboxItem, openMembers:() => { membersOpen.value = true }, reload, fetchRiskSnapshot:loadWorkflow, onRiskSnapshot:accept, hasOpenDialog:() => !!modal.value || !!inboxDetail.value || membersOpen.value,
+function returnToWorkbench() {
+  const state = window.history.state
+  if (state?.workbenchTask === route.fullPath && state.back?.split('?')[0] === '/workspace') router.back()
+}
+const options = () => ({...snapshot.value, route:target.value, navigate, returnToWorkbench, navigateStage:hash => navigate(hash, true), openTodo, filterInbox, closeInboxItem, openMembers:() => { membersOpen.value = true }, reload, fetchRiskSnapshot:loadWorkflow, onRiskSnapshot:accept, hasOpenDialog:() => !!modal.value || !!inboxDetail.value || membersOpen.value,
   command:async (cmd,files) => {
     const result = await change(() => sendWorkflow(cmd,files), ['PROJECT_CREATE','PROJECT_EDIT'].includes(cmd.type))
-    if (cmd.type === 'TASK_ACTION' && inboxDetail.value === 'task') closeInboxItem()
+    if (cmd.type === 'TASK_ACTION') {
+      if (inboxDetail.value === 'task') closeInboxItem()
+      else returnToWorkbench()
+    }
     return result
   },
   repository:{backup:backupWorkflow,restore:(file,model) => change(() => restoreWorkflow(file,model),true),getFile:workflowFile}})
@@ -196,15 +203,27 @@ async function showLinkedTask() {
   else ElMessage.warning('关联任务不存在或已不可见。')
 }
 function retryItem() { itemError.value = ''; openedTask = ''; showLinkedTask() }
+let taskLanding = ''
 watch([root,snapshot,target,kind,missing], () => {
+  if (target.value.tab !== 'tasks' || kind.value) taskLanding = ''
   if (!root.value || !snapshot.value || kind.value) { renderer?.destroy(); renderer = null; return }
   if (renderer) renderer.update({...snapshot.value, route:target.value})
   else renderer = mountPm(root.value, options())
   if (route.hash === '#project-phases' || route.query.focus === 'nodes') {
+    const fold = root.value.querySelector('.node-fold')
+    if (fold) fold.open = true
     const nodes = root.value.querySelector('#project-phases')
     nodes?.setAttribute('tabindex','-1')
     nodes?.focus({preventScroll:true})
     nodes?.scrollIntoView?.({block:'start'})
+  } else if (target.value.page === 'project' && target.value.tab === 'tasks' &&
+    !route.query.item && !route.query.qualityId && taskLanding !== route.fullPath) {
+    const tabs = root.value.querySelector('.stage-tabs')
+    if (tabs) {
+      // 仅首次进入定位，办理完成后的数据刷新不打断用户滚动。
+      taskLanding = route.fullPath
+      tabs.scrollIntoView?.({ block:'start' })
+    }
   }
   showLinkedTask()
 }, { flush:'post' })

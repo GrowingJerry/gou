@@ -90,3 +90,25 @@ it('版本冲突时显示最新内容，本地修改和其他人的未冲突修�
   await submit()
   expect(updateWorkLog).toHaveBeenLastCalledWith(1,3,expect.objectContaining({version:3,content:'我的工作修改',outcome:'同事补充的成果',reason:'更正依据'}))
 })
+
+it('新记录必须明确选择关联方式，更换项目或阶段后不沿用原任务', async () => {
+  open()
+  expect(select().element.value).toBe('')
+  await submit()
+  expect(createWorkLog).not.toHaveBeenCalled()
+  await select().setValue('none')
+  await submit()
+  expect(createWorkLog.mock.calls[0][1]).toMatchObject({task_id:null})
+  await select().setValue('7')
+  await wrapper.findAll('select')[1].setValue('project')
+  expect(select().element.value).toBe('')
+  await submit()
+  expect(createWorkLog).toHaveBeenCalledTimes(1)
+})
+
+it('工作记录分组计数独立更新且不产生额外写入', async () => {
+  open()
+  await wrapper.get('.entry-outcome textarea').setValue('阶段核对')
+  expect(wrapper.findAll('.entry-counter').map(el=>el.text())).toEqual(['4 / 4000','0 / 4000'])
+  expect(createWorkLog).not.toHaveBeenCalled()
+})

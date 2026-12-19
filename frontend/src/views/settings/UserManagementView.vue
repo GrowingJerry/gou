@@ -19,9 +19,9 @@
           <tbody>
             <tr v-for="row in rows" :key="row.id">
               <td>{{ row.username }} <el-tag v-if="row.is_fixed_admin === true" size="small" type="info">固定管理员</el-tag></td>
-              <td>{{ roles[row.role] || '—' }}</td>
-              <td>{{ row.email || '—' }}</td>
-              <td>{{ row.last_login ? row.last_login.slice(0, 16).replace('T', ' ') : '—' }}</td>
+              <td data-label="业务角色">{{ roles[row.role] || '—' }}</td>
+              <td data-label="邮箱">{{ row.email || '—' }}</td>
+              <td data-label="最后登录">{{ row.last_login ? row.last_login.slice(0, 16).replace('T', ' ') : '—' }}</td>
               <td><el-tag :type="row.is_active ? 'success' : 'info'" size="small">{{ row.is_active ? '启用' : '已停用' }}</el-tag></td>
               <td class="actions">
                 <template v-if="row.is_fixed_admin === false">
@@ -244,9 +244,20 @@ th:last-child, td:last-child { text-align: right; white-space: nowrap; }
 .notice { color: var(--ink-navy-2); }
 .action-error { color: var(--el-color-danger); }
 .action-error, .delete-copy { overflow-wrap: anywhere; }
-@media (max-width: 760px) {
+th { background: var(--panel-cap); }
+tbody tr:is(:hover, :focus-within) { background: var(--ui-tint); }
+@media (max-width: 900px) {
   h1 { font-size: var(--text-lg); }
-  th, td { padding: var(--space-2); }
-  .actions { justify-content: flex-start; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 16px; gap: 10px; }
+  tbody tr + tr { border-top: 1px solid var(--ui-line); }
+  td { grid-column: 1 / -1; padding: 0; border: none; line-height: 1.5; }
+  td:first-child { grid-column: 1; font-weight: 650; }
+  td:nth-child(5) { grid-area: 1 / 2; }
+  td[data-label] { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
+  td[data-label]::before { content: attr(data-label); color: var(--ui-muted); }
+  .actions { justify-content: flex-start; gap: 8px; }
+  .actions .el-button { margin: 0; min-height: 32px; }
 }
 </style>

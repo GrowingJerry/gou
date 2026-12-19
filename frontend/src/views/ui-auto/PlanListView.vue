@@ -316,7 +316,7 @@ const handleDelete = async (row) => {
     await ElMessageBox.confirm(
       `确定删除计划「${row.name}」吗？其阶段编排会一并删除，历史运行记录保留。`,
       '删除计划',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
     return

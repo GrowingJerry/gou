@@ -125,7 +125,8 @@
   .pm-content .project-ledger td, .pm-content .project-ledger td:first-child, .pm-content .project-ledger td:last-child {
     padding: 0; border: 0; width: 100%; white-space: normal;
   }
-  .pm-content .project-ledger td:last-child::before { content: '测试负责人 · '; }
+  .pm-content .project-ledger td:nth-child(3)::before { content: '测试负责人 · '; }
+  .pm-content .project-ledger td:last-child::before { content: '我的下一步'; font-size:13px; color:var(--ui-muted); }
   .pm-content .project-results .toolbar .filter-tabs { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-start; }
   .pm-content .project-results .toolbar .filter-tab { flex: 0 1 auto; min-height: 44px; }
   .pm-content .project-results .view-toggle button, .pm-content .stage-tabs button, .pm-content .project-menu summary,

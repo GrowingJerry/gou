@@ -236,7 +236,7 @@ describe('工作台读取范围与办理入口', () => {
 
   it('工作草稿限于当前项目，切回时可继续填写', async () => {
     await start({ project: '1' })
-    await button('快速记录型').trigger('click')
+    await button('快速记录').trigger('click')
     await wrapper.get('textarea[aria-label="工作记录原文"]').setValue('成员项目的未提交记录')
     await wrapper.get('select[aria-label="项目"]').setValue('2')
     await flushPromises()
@@ -309,4 +309,66 @@ describe('工作台读取范围与办理入口', () => {
     expect(wrapper.get('select[aria-label="人员"]').findAll('option')).toHaveLength(1)
     expect(wrapper.get('tbody').text()).toContain(rows[1].content)
   })
+})
+
+it('仅本人可写的开放阶段交付进入工作台，记录进展时自动关联并可直接打开对应项目任务', async () => {
+  const pm = { ...tasks[0], id:'pm-1', pm_task_id:'pm-1', pm:true, project_name:ownProject.name }
+  workspace.mockResolvedValue({ ...result, projects:[{...ownProject,
+    delivery_stages:[{key:'system',applicable:true,status:'PLANNED'}, {key:'delivery',applicable:true,status:'COMPLETED'}]}],
+    pm_tasks:[pm, pm, {...pm,id:'locked',stage:'delivery'}, {...pm,id:'read',can_record:false},
+      {...pm,id:'peer',person_id:8}, {...pm,id:'other',project_id:2}] })
+  const {router} = await start({})
+  expect(wrapper.get('.delivery-head span').text()).toBe('1')
+  await wrapper.get('.delivery-record').trigger('click')
+  expect(wrapper.get('.wb-linked').text()).toContain(pm.title)
+  expect(field('所属项目').element.value).toBe('1')
+  expect(field('所属阶段').element.value).toBe('system')
+  expect(field('关联任务').element.value).toBe('pm-1')
+  await wrapper.get('.delivery-title').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query).toMatchObject({project:'1',tab:'tasks',stage:'system',item:'pm-1'})
+})
+
+it('工作记录、日历和分析使用紧凑页头，工作节奏仍可展开', async () => {
+  const { router } = await start()
+  expect(wrapper.get('.wb-heading h1').text()).toBe('工作记录')
+  const charts = wrapper.get('.wb-rhythm-details')
+  expect(charts.element.open).toBe(false)
+  await charts.get('summary').trigger('click')
+  expect(charts.element.open).toBe(true)
+  for (const [tab, title] of [['calendar','工作日历'], ['analytics','数据分析']]) {
+    await router.push({path:'/workspace', query:{tab}})
+    await flushPromises()
+    expect(wrapper.get('.wb-heading h1').text()).toBe(title)
+    expect(wrapper.find('.wb-prism').exists()).toBe(false)
+  }
+})
+
+it('项目总览直接打开今日日历，切换后保留项目范围并收起场景', async () => {
+  const { router } = await start({ project:'1' })
+  expect(wrapper.find('.wb-heading .workspace-wave').exists()).toBe(true)
+  await wrapper.get('.resize-hero').trigger('click')
+  expect(wrapper.get('.resize-hero').attributes('aria-expanded')).toBe('false')
+  expect(wrapper.get('.wb-heading').classes()).toContain('compact-hero')
+  await button('今日日历').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query).toMatchObject({ project:'1', tab:'calendar' })
+  expect(wrapper.find('.wb-heading .workspace-wave').exists()).toBe(false)
+  expect(wrapper.get('.date-rail [aria-pressed=true]').classes()).toContain('current')
+})
+
+it('首屏沿用列表风险顺序，归档不占入口，无异常时不显示链接', async () => {
+  const normal = { id:1, name:'无异常' }
+  const risk = { id:2, name:'在测平台', current_phase_info:{ name:'系统测试', node_name:'签署', risk_level:'critical' } }
+  workspace.mockResolvedValueOnce({ ...result, projects:[normal, { ...risk, id:3, name:'归档项目', archived:true }, risk] })
+  await start({})
+  const link = wrapper.get('.priority-link')
+  expect(link.text()).toContain('在测平台')
+  expect(link.text()).toContain('签署')
+  expect(link.attributes('href')).toBe(wrapper.get('.wb-summary-risk a').attributes('href'))
+  await button('快速记录').trigger('click')
+  expect(wrapper.find('.priority-link').exists()).toBe(false)
+  wrapper.unmount()
+  await start({})
+  expect(wrapper.find('.priority-link').exists()).toBe(false)
 })

@@ -3,21 +3,22 @@
 .shell-skip:focus { transform: none; }
 :root {
   color-scheme: light;
+  --ui-brand: #204bda;
   --ui-ease: cubic-bezier(.2,.75,.25,1);
-  --ui-spectrum: linear-gradient(115deg, #fff, #edf6ff 47%, #dceaff 73%, #e5dfff);
+  --ui-spectrum: linear-gradient(117deg, #fff, #eff5ff 71%, #e7f0ff);
   --ui-violet: #6845b9;
   --ui-ice: #c5e8ff;
-  --ui-canvas: #f3f6fc;
+  --ui-canvas: #f5f7fb;
   --ui-surface: #ffffff;
-  --ui-subtle: #f7f9fd;
-  --ui-text: #172741;
-  --ui-muted: #52647e;
-  --ui-line: #dfe6f1;
+  --ui-subtle: #f5f8ff;
+  --ui-text: #101c34;
+  --ui-muted: #50617b;
+  --ui-line: #dce3ef;
   --ui-control-line: #78889f;
-  --ui-primary: #2457d6;
-  --ui-primary-hover: #1944b9;
+  --ui-primary: #1c49c9;
+  --ui-primary-hover: #153caf;
   --ui-on-primary: #ffffff;
-  --ui-tint: #e8efff;
+  --ui-tint: #e9efff;
   --ui-keyboard-focus: #174ec4;
   --ui-focus: var(--ui-keyboard-focus);
   --ui-success: #087054;

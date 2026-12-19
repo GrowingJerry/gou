@@ -1,11 +1,17 @@
 <script setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, h, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ModuleArt from '@/components/ModuleArt.vue'
+import ProjectStart from './ProjectStart.vue'
 import { labels, modules } from './catalog'
 import { documentIntegrationEntry } from '@/api/platform'
 const Records = defineAsyncComponent(() => import('./Records.vue'))
 const AiDemo = defineAsyncComponent(() => import('./AiDemo.vue'))
-const ProjectWorkbench = defineAsyncComponent(() => import('./ProjectWorkbench.vue'))
+const ProjectWorkbench = defineAsyncComponent({
+  loader: () => import('./ProjectWorkbench.vue'),
+  delay: 120,
+  loadingComponent: () => h('div', { class: 'workspace-opening', role: 'status' }, '正在打开工作台…'),
+})
 const ProjectWorkspace = defineAsyncComponent(() => import('./ProjectWorkspace.vue'))
 const KnowledgeWorkspace = defineAsyncComponent(() => import('./KnowledgeWorkspace.vue'))
 const DocumentWorkspace = defineAsyncComponent(() => import('./DocumentWorkspace.vue'))
@@ -83,8 +89,9 @@ const tab = computed({
   <ProjectWorkbench v-if="mod.path === '/workspace'" :projects="projects" :loading="loading" :load-error="loadError"
     :invalid-project="invalidProject" @retry-projects="$emit('retry-projects')" />
   <ProjectWorkspace v-else-if="['/project-management', '/my-todos'].includes(mod.path)" ref="pm" @pm-shell="$emit('pm-shell',$event)" @refresh-projects="$emit('refresh-projects')" />
-  <div v-else class="quality-page wb module-page">
+  <div v-else class="quality-page wb module-page" :data-module="mod.path.slice(1)">
     <header class="quality-heading">
+      <ModuleArt :key="mod.path" :kind="mod.path.slice(1)" />
       <div>
         <h1>{{ mod.title }}</h1>
         <p>{{ mod.description }}</p>
@@ -95,6 +102,8 @@ const tab = computed({
       <el-button @click="$emit('retry-projects')">重试</el-button>
     </section>
     <el-skeleton v-else-if="loading" animated :rows="5" />
+    <ProjectStart v-else-if="!project && projects.length && !invalidProject && mod.path !== '/documents'"
+      :key="mod.path" :title="mod.title" :projects="projects" @select="$emit('select-project', $event)" />
     <el-empty v-else-if="!project && mod.path === '/documents'" description="文档业务可直接在原系统办理">
       <a v-if="documentAssistantState === 'ready'" :href="documentAssistantUrl" target="_blank" rel="noopener noreferrer">打开文档助手原系统</a>
       <span v-else-if="documentAssistantState === 'loading'" role="status">正在获取文档助手入口…</span>
@@ -142,6 +151,12 @@ const tab = computed({
   </div>
 </template>
 <style scoped>
+:global(.platform-main .workspace-opening) {
+  display:flex; align-items:center; padding:24px; box-sizing:border-box;
+  min-height:clamp(170px,16vw,240px); border-radius:22px; color:var(--ui-text);
+  background:radial-gradient(ellipse 42% 110% at 78% 60%, #94b9fc6b, transparent),
+    linear-gradient(115deg, var(--ui-surface) 27%, var(--ui-tint));
+}
 .delivery-nav { display: flex; gap: 22px; border-bottom: 1px solid var(--wb-line); }
 .delivery-nav a { padding: 10px 4px 9px; border-bottom: 3px solid transparent; color: var(--wb-muted); text-decoration: none; }
 .delivery-nav a:hover, .delivery-nav a[aria-current=page] { color: var(--wb-accent); }

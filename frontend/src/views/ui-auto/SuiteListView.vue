@@ -328,7 +328,7 @@ const handleDelete = async (row) => {
     await ElMessageBox.confirm(
       `确定删除测试集「${row.name}」吗？其运行历史会一并删除，历史报告保留。`,
       '删除测试集',
-      { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
     return

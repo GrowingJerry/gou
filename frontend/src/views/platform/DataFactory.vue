@@ -1,6 +1,6 @@
 <script setup>
 import { confirmImpact } from '@/utils/confirmImpact'
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
 import { RouterLink, routeLocationKey } from 'vue-router'
 import ExpertRecommendations from './ExpertRecommendations.vue'
@@ -65,10 +65,19 @@ watch(() => props.project, () => {
 }, { immediate: true })
 onBeforeUnmount(() => { epoch++; detailEpoch++; projectEpoch++ })
 watch([fields, count, seed], () => { if (rows.value.length) dirty.value = true; checked.value = false; notice.value = '' }, { deep: true, flush: 'sync' })
+const previewPanel = ref(null)
+const recipePanel = ref(null)
+const validationError = ref(null)
+function reveal(panel) {
+  if (!panel) return
+  panel.focus({ preventScroll: true })
+  panel.scrollIntoView?.({ block: 'start' })
+}
 function preview() {
   error.value = ''; notice.value = ''; checked.value = false
   try { const generated = generateRows(fields.value, Number(count.value), Number(seed.value)); cellErrors.value.clear(); cellDrafts.value.clear(); rows.value = generated; rowPage.value = 1; dirty.value = false }
   catch (e) { error.value = message(e) }
+  nextTick(() => reveal(error.value ? validationError.value : previewPanel.value))
 }
 function check() { checked.value = true; notice.value = !errors.value.length ? `约束预检通过：${rows.value.length} 行数据符合当前规则` : ''; error.value = '' }
 function changeCell(row, field, value) {
@@ -196,11 +205,13 @@ function changePage(delta) { page.value += delta; load() }
     <FactoryRecipes v-else-if="mode === 'recipes' && props.project" :key="`recipes:${props.project}`" :project="props.project" :manage="props.manage" :linked-submission="linkedSubmission" :linked-run="linkedRun" :recommendation="recommendedRecipe" />
     <template v-else>
     <div v-if="confirmDelete" class="wb-panel wb-feedback" role="alert"><span>确认删除数据集「{{ name }}」？此操作将删除保存的全部数据行。</span><button class="wb-button" :disabled="busy" @click="confirmDelete = false">取消</button><button class="wb-button wb-danger" :disabled="busy" @click="deleteBatch">确认删除</button></div>
-    <p v-if="error" class="wb-callout wb-error" role="alert">{{ error }}</p>
+    <p v-if="error" ref="validationError" tabindex="-1" class="wb-callout wb-error" role="alert">{{ error }}</p>
     <p v-if="notice" class="wb-callout" role="status">{{ notice }}</p>
     <div class="factory-grid">
-      <section class="wb-panel">
-        <header class="wb-panel-head"><div><h2>数据配方 <span class="wb-pill">{{ id ? `DATA-${id}` : '未保存' }}</span></h2><p>配置字段规则，生成后可逐行修订</p></div></header>
+      <section ref="recipePanel" tabindex="-1" class="wb-panel" aria-label="数据配方">
+        <header class="wb-panel-head"><div><h2>数据配方 <span class="wb-pill">{{ id ? `DATA-${id}` : '未保存' }}</span></h2><p>配置字段规则，生成后可逐行修订</p></div>
+          <button class="wb-button wb-primary" :disabled="busy" @click="preview">预览数据</button>
+        </header>
         <fieldset class="factory-body" :disabled="busy">
           <div class="wb-form-grid wb-log-form">
             <label class="wb-span">数据集名称<input v-model="name" aria-label="数据集名称" maxlength="200" placeholder="例如：订单边界测试数据" /></label>
@@ -208,6 +219,12 @@ function changePage(delta) { page.value += delta; load() }
             <label>固定随机种子<input v-model.number="seed" type="number" min="0" max="4294967295" /><small>相同配方与种子可复现</small></label>
             <label>生成方式<select><option>文件下载 / 平台数据集</option></select></label>
             <label>目标配置<input value="当前项目 · 合成测试数据" readonly /></label>
+          </div>
+          <div class="rule-summary">
+            <strong>字段规则</strong>
+            <span>{{ fields.length }} 个字段</span>
+            <span>{{ fields.filter(field => field.required).length }} 个非空</span>
+            <span>{{ fields.filter(field => field.unique).length }} 个唯一</span>
           </div>
           <div class="wb-table-scroll factory-rules"><table class="wb-table"><thead><tr><th scope="col">字段</th><th scope="col">生成规则</th><th scope="col">约束</th><th scope="col">操作</th></tr></thead><tbody>
             <tr v-for="(field, index) in fields" :key="index"><td><input :value="field.name" @change="renameField(field, $event)" :aria-label="`字段 ${index + 1} 名称`" /></td><td><select v-model="field.type" :aria-label="`字段 ${index + 1} 规则`"><option v-for="(label, value) in ruleTypes" :key="value" :value="value">{{ label }}</option></select>
@@ -217,7 +234,7 @@ function changePage(delta) { page.value += delta; load() }
             </td><td><label class="wb-check"><input v-model="field.required" type="checkbox" />非空</label><label class="wb-check"><input v-model="field.unique" type="checkbox" />唯一</label></td><td><button class="wb-text" :aria-label="`删除字段 ${index + 1}`" @click="removeField(index)">移除</button></td></tr>
           </tbody></table></div>
           <button class="wb-text" @click="addField"><Plus />添加字段</button>
-          <div class="factory-actions"><button class="wb-button" @click="preview">预览数据</button><button class="wb-button" :disabled="!rows.length" @click="check">约束预检</button><button class="wb-button wb-primary" :disabled="!rows.length" @click="exportFile('json')">生成 JSON</button><button class="wb-button" :disabled="!rows.length" @click="exportFile('csv')">生成 CSV</button></div>
+          <div class="factory-actions"><button class="wb-button" @click="preview">按当前规则预览</button><button class="wb-button" :disabled="!rows.length" @click="check">约束预检</button><button class="wb-button wb-primary" :disabled="!rows.length" @click="exportFile('json')">生成 JSON</button><button class="wb-button" :disabled="!rows.length" @click="exportFile('csv')">生成 CSV</button></div>
         </fieldset>
       </section>
       <aside class="wb-content">
@@ -230,7 +247,7 @@ function changePage(delta) { page.value += delta; load() }
         <p class="wb-callout">旧数据集仍可读取和导出。按列名追加占位数据已停用；新样本请使用「样本模板」或「场景配方」。</p>
       </aside>
     </div>
-    <section v-if="rows.length || id" class="wb-panel"><header class="wb-panel-head"><div><h2>数据预览与编辑</h2><p>共 {{ rows.length }} 行 · 每页 20 行 · 导出和保存包含全部行</p></div><button v-if="manage" class="wb-button wb-primary" :disabled="busy" @click="persist">{{ saving ? '保存中…' : '保存数据集' }}</button><span v-else class="wb-muted">当前项目只读</span><button v-if="manage && id" class="wb-button wb-danger" :disabled="busy" @click="confirmDelete = true">删除数据集</button></header>
+    <section v-if="rows.length || id" ref="previewPanel" tabindex="-1" class="wb-panel" aria-label="数据预览与编辑"><header class="wb-panel-head"><div><h2>数据预览与编辑</h2><p>共 {{ rows.length }} 行 · 每页 20 行 · 导出和保存包含全部行</p></div><button type="button" class="wb-text" @click="reveal(recipePanel)">返回配方 ↑</button><button v-if="manage" class="wb-button wb-primary" :disabled="busy" @click="persist">{{ saving ? '保存中…' : '保存数据集' }}</button><span v-else class="wb-muted">当前项目只读</span><button v-if="manage && id" class="wb-button wb-danger" :disabled="busy" @click="confirmDelete = true">删除数据集</button></header>
       <p v-if="dirty" class="wb-callout">配方已更改，当前数据仍为原预览。重新生成会替换全部编辑值。</p>
       <div v-if="checked && errors.length" class="factory-validation" role="alert"><strong>请修正后再继续</strong><ul><li v-for="(issue, index) in errors.slice(0, 20)" :key="index">{{ issue }}</li></ul><p v-if="errors.length > 20">另有 {{ errors.length - 20 }} 项问题</p></div>
       <div class="wb-table-scroll"><table class="wb-table factory-data"><thead><tr><th scope="col">行号</th><th scope="col" v-for="(field, index) in fields" :key="index">{{ field.name }}</th><th scope="col">操作</th></tr></thead><tbody><tr v-for="(row, index) in visibleRows" :key="(rowPage - 1) * 20 + index"><td>{{ (rowPage - 1) * 20 + index + 1 }}</td><td v-for="(field, fieldIndex) in fields" :key="fieldIndex"><input :value="displayCell(row, field)" :disabled="busy" :aria-label="`第 ${(rowPage - 1) * 20 + index + 1} 行 ${field.name}`" @input="changeCell(row, field, $event.target.value)" /></td><td><button class="wb-text" :disabled="busy" @click="removeRow((rowPage - 1) * 20 + index)">移除行</button></td></tr></tbody></table></div>
@@ -262,4 +279,8 @@ function changePage(delta) { page.value += delta; load() }
 .factory .wb-list p { margin: 6px 0; font-size: 12px; }
 @media(max-width: 1100px) { .factory-grid { grid-template-columns: minmax(0, 1fr); } }
 @media(max-width: 560px) { .factory .wb-form-grid { grid-template-columns: minmax(0, 1fr); } .factory-toolbar { flex-wrap: wrap; } }
+.factory :is(.wb-panel,.wb-callout)[tabindex="-1"] { scroll-margin-top:16px; }
+.rule-summary { display:flex; gap:8px 16px; flex-wrap:wrap; padding:14px 20px; align-items:center; font-size:13px; color:var(--ui-muted); border-top:1px solid var(--ui-line); }
+.rule-summary strong { font-size:16px; color:var(--ui-text); margin-right:auto; }
+.factory-body .wb-log-form small { font-size:12px; }
 </style>

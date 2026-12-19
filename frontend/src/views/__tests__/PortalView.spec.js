@@ -45,9 +45,17 @@ describe('PortalView', () => {
     expect(router.currentRoute.value.path).toBe(path)
   })
 
-  it('显示本地时间并打开帮助中心', async () => {
-    const { wrapper, help } = await mountView()
-    expect(wrapper.get('time').text()).toMatch(/^\d{2}:\d{2}:\d{2}$/)
+  it('门户保留个人快捷入口和帮助，聚焦子系统切换曲面视角且不跳转', async () => {
+    const { wrapper, help, router } = await mountView()
+    expect(wrapper.find('time').exists()).toBe(false)
+    expect(wrapper.findAll('.banner-links a').map(a => a.attributes('href')))
+      .toEqual(['/workspace','/my-todos','/workspace?tab=records'])
+    const link = wrapper.get('a[href="/api-test"]')
+    await link.trigger('focus')
+    expect(wrapper.get('canvas').attributes('data-focus')).toBe('1')
+    expect(router.currentRoute.value.path).toBe('/portal')
+    await link.trigger('blur')
+    expect(wrapper.get('canvas').attributes('data-focus')).toBe('-1')
     await wrapper.get('button[aria-label="帮助中心"]').trigger('click')
     expect(help.visible).toBe(true)
   })

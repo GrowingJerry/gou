@@ -167,7 +167,7 @@ const handleDelete = (row) => {
   ElMessageBox.confirm(
     `确定要删除录制会话「${row.name}」吗？其下步骤将一并删除，不可恢复！`,
     '删除确认',
-    { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' }
+    { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' }
   )
     .then(async () => {
       try {

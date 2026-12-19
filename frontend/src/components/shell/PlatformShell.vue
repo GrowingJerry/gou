@@ -1,10 +1,11 @@
 <script setup>
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import OrbitMark from '@/components/OrbitMark.vue'
+import { useNavigationTrail } from './navigationMotion'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import PmChrome from './PmChrome.vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  Bell, Clock, Coin, Collection, Connection, DataAnalysis, DataBoard, DocumentChecked,
-  Download, EditPen, Grid, House, Link, MagicStick, MessageBox, Monitor, Odometer, Promotion, Search, Setting,
-} from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight, Bell, Download, EditPen, Grid, House, Search, Setting } from '@element-plus/icons-vue'
+import ModuleGlyph from './ModuleGlyph.vue'
 import WorkspaceIcon from '@/components/WorkspaceIcon.vue'
 import { getAccessibleProjects } from '@/api/project'
 import { USER_MANAGEMENT_PATH } from '@/router/nav'
@@ -12,10 +13,9 @@ import { useUserStore } from '@/stores/user'
 import { clearAllRecent } from '@/utils/navRecent'
 import { modules } from '@/views/platform/catalog'
 
-const PmChrome = defineAsyncComponent(() => import('./PmChrome.vue'))
+
 const pmHelp = ref(false)
-const icons = { Clock, Coin, Collection, Connection, DataAnalysis, DataBoard, DocumentChecked,
-  EditPen, Grid, Link, MagicStick, MessageBox, Monitor, Odometer, Promotion }
+const rail = ref(false)
 const groups = [['workspace', '工作空间'], ['platform', '平台能力']]
 const route = useRoute()
 const router = useRouter()
@@ -26,6 +26,8 @@ const loadError = ref(false)
 const searching = ref(false)
 const keyword = ref('')
 const main = ref(null)
+const trail = ref(null)
+useNavigationTrail(main, trail, () => route.path, () => route.path === '/workspace' ? route.query.tab || 'workspace' : '')
 const account = computed(() => user.user?.username || '用户')
 const module = computed(() => modules.find(({ path }) => path === currentPath.value))
 const currentPath = computed(() => route.path.replace(/\/+$/, ''))
@@ -41,7 +43,37 @@ function updatePmShell({ trail, busy, reviewCount, recordDisabled, supervisor })
 const dateLabel = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())
 const current = computed(() => projects.value.find(({ id }) => String(id) === route.query.project))
 const invalidProject = computed(() => !loading.value && !loadError.value && route.query.project != null && !current.value)
-const matches = computed(() => modules.filter(({ title }) => title.toLowerCase().includes(keyword.value.trim().toLowerCase())))
+const searchInput = ref(null)
+const searchList = ref(null)
+const selected = ref(0)
+const shortcutKey = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+const matches = computed(() => {
+  const q = keyword.value.trim().toLowerCase()
+  const items = modules.map(item => ({ title:item.title, group:'页面', to:target(item.path) }))
+  items.splice(3, 0, ...[['records','工作记录'],['calendar','工作日历'],['analytics','数据分析']].map(([tab,title]) => ({
+    title, group:'工作台', to:{ path:'/workspace', query:{ ...target('/workspace').query, tab } },
+  })))
+  if (q) {
+    for (const project of projects.value) {
+      items.push({ title:project.name, group:'项目', to:{ path:'/project-management', query:{ project:String(project.id) } } })
+    }
+  }
+  return items.filter(item => item.title?.toLowerCase().includes(q))
+})
+watch(keyword, () => { selected.value = 0 })
+function searchKey(event) {
+  if (event.isComposing || !matches.value.length) return
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    const item = matches.value[selected.value]
+    if (item) { searching.value = false; router.push(item.to) }
+  } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault()
+    const n = matches.value.length
+    selected.value = (selected.value + (event.key === 'ArrowDown' ? 1 : -1) + n) % n
+    searchList.value?.children[selected.value]?.scrollIntoView?.({block:'nearest'})
+  }
+}
 
 async function loadProjects(silent = false) {
   if (!silent) loading.value = true
@@ -76,11 +108,13 @@ function selectProject(id) {
 }
 
 function openSearch() {
+  selected.value = 0
   keyword.value = ''
   searching.value = true
 }
 
 function shortcut(event) {
+  if (event.isComposing || event.defaultPrevented || searching.value || document.querySelector('[aria-modal=true]:not([aria-hidden=true])')?.getClientRects().length) return
   if (!pmDrawerOpen.value && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
     openSearch()
@@ -113,21 +147,24 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
 </script>
 
 <template>
-  <div class="platform-shell platform-workbench-shell" :class="{ 'pm-shell': pmPage }">
+  <div class="platform-shell platform-workbench-shell" :class="{ 'pm-shell': pmPage, 'nav-rail': rail }">
     <a :inert="pmDrawerOpen" class="platform-skip" href="#platform-main">跳至主要内容</a>
-    <PmChrome v-if="pmPage" @drawer="pmDrawerOpen = $event" :path="currentPath" :trail="pmTrail" :account="account" :supervisor="accountSupervisor" :can-manage-users="user.canManageUsers" :staff="!!user.user?.is_staff" :busy="pmBusy" :count="pmReview" :record-disabled="pmRecordDisabled" :date="dateLabel" :target="target" @account="command" @action="pmControls?.pmAction($event)" @help="pmHelp=true" />
+    <button class="rail-toggle" type="button" aria-controls="platform-sidebar" :aria-expanded="!rail"
+      :title="rail ? '展开导航文字' : '收起导航文字'" :aria-label="rail ? '展开导航文字' : '收起导航文字'" @click="rail = !rail">
+      <component :is="rail ? ArrowRight : ArrowLeft" />
+    </button>
+    <PmChrome v-if="pmPage" @search="openSearch" @drawer="pmDrawerOpen = $event" :path="currentPath" :trail="pmTrail" :account="account" :supervisor="accountSupervisor" :can-manage-users="user.canManageUsers" :staff="!!user.user?.is_staff" :busy="pmBusy" :count="pmReview" :record-disabled="pmRecordDisabled" :date="dateLabel" :target="target" @account="command" @action="pmControls?.pmAction($event)" @help="pmHelp=true" />
     <aside v-else id="platform-sidebar" class="platform-sidebar">
       <router-link :to="target('/workspace')" class="platform-brand" aria-label="测试管理平台首页">
-        <span class="platform-brand-mark"><WorkspaceIcon name="layers-2" /></span>
-        <span class="platform-brand-copy"><strong>测试管理平台</strong><small lang="en">Test Management Platform</small></span>
+        <span class="platform-brand-mark"><OrbitMark /></span>
+        <span class="platform-brand-copy"><strong>测试管理平台</strong><small lang="en">TESTHUB</small></span>
       </router-link>
-      <div class="platform-workspace-label">测试科室工作空间</div>
       <nav class="platform-nav" aria-label="平台导航">
         <div v-for="[key, label] in groups" :key="key" role="group" :aria-label="label">
-          <div class="platform-nav-heading" aria-hidden="true">{{ label }}</div>
+          <div class="platform-nav-heading" aria-hidden="true">{{ key === 'workspace' ? '测试科室工作空间' : label }}</div>
           <router-link v-for="item in modules.filter(m => m.group === key)" :key="item.path"
             :to="target(item.path)" :title="item.title" :aria-label="item.title" class="platform-nav-item">
-            <component :is="icons[item.icon]" aria-hidden="true" />
+            <ModuleGlyph :icon="item.icon" />
             <span class="platform-nav-text">{{ item.title }}</span>
             <small v-if="item.demo" aria-hidden="true">AI</small>
           </router-link>
@@ -148,13 +185,14 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
         <option v-for="item in projects" :key="item.id" :value="String(item.id)">{{ item.name }}</option>
       </select>
       <div class="platform-spacer" />
+      <button v-if="workspacePage" class="quick-find" type="button" aria-label="查找页面" @click="openSearch">快速跳转 <kbd>{{ shortcutKey }}</kbd></button>
       <time v-if="workspacePage || pmPage" class="platform-workbench-date">{{ dateLabel }}</time>
       <button v-if="workspacePage || pmPage" type="button" class="platform-search platform-workbench-record" aria-label="记录工作"
         :disabled="pmPage ? pmBusy || pmRecordDisabled : loading || loadError" @click="pmPage ? pmControls?.pmAction('record') : router.replace({ query: { ...route.query, intent: 'record' } })"><EditPen /><span>记录工作</span></button>
       <button v-if="workspacePage || pmPage" type="button" class="platform-icon-link" :aria-label="pmPage ? '导出项目备份' : '导出工作记录'" :title="pmPage ? '导出项目备份' : '导出工作记录'"
         :disabled="pmPage ? pmBusy : loading || loadError" @click="pmPage ? pmControls?.pmAction('backup') : router.replace({ query: { ...route.query, intent: 'export' } })"><Download /></button>
       <button v-else type="button" class="platform-search platform-desktop-search" aria-label="查找页面" title="查找页面" @click="openSearch">
-        <Search /><span>查找页面</span><kbd aria-hidden="true">⌘ K</kbd>
+        <Search /><span>查找页面</span><kbd aria-hidden="true">{{ shortcutKey }}</kbd>
       </button>
       <router-link class="platform-icon-link" :to="target('/my-todos')" aria-label="查看待办" title="查看待办"><Bell /></router-link>
       <el-dropdown @command="command">
@@ -180,18 +218,29 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
           :load-error="loadError" :invalid-project="invalidProject" @refresh-projects="loadProjects(true)" @retry-projects="loadProjects()" @select-project="selectProject" />
       </router-view>
     </main>
+    <span ref="trail" class="nav-trail" aria-hidden="true" />
     <el-dialog v-model="pmHelp" title="项目工作空间" width="min(440px,92vw)"><p>项目与待办按当前登录账号的权限展示。各阶段的办理、验证和工作记录保留在对应项目中。</p></el-dialog>
-    <el-dialog v-model="searching" title="查找页面" width="min(460px, 92vw)" :close-on-click-modal="false">
-      <el-input v-model="keyword" aria-label="页面名称" clearable @keydown.enter="matches[0] && ($router.push(target(matches[0].path)), searching = false)" />
-      <nav class="platform-search-results" aria-label="页面搜索结果">
-        <router-link v-for="item in matches" :key="item.path" :to="target(item.path)" @click="searching = false">{{ item.title }}</router-link>
-        <p v-if="!matches.length" role="status">没有匹配的页面</p>
+    <el-dialog class="quick-dialog" v-model="searching" title="快速跳转" width="min(540px, 92vw)" :close-on-click-modal="false" @opened="searchInput?.focus()">
+      <el-input ref="searchInput" v-model="keyword" :prefix-icon="Search" aria-label="页面名称" clearable
+        placeholder="搜索页面或项目名称" @keydown="searchKey" />
+      <nav ref="searchList" class="platform-search-results" aria-label="页面搜索结果">
+        <router-link v-for="(item,i) in matches" :key="$router.resolve(item.to).fullPath" :to="item.to"
+          :class="{chosen:i===selected}" @click="searching = false" @focus="selected=i">
+          <small>{{ item.group }}</small>{{ item.title }}<kbd v-if="i===selected">↵</kbd>
+        </router-link>
+        <p v-if="!matches.length" role="status">没有匹配的页面或项目</p>
       </nav>
+      <div class="find-hints">↑ ↓ 选择　 Enter 打开　 Esc 关闭</div>
     </el-dialog>
   </div>
 </template>
 
 <style scoped>
+.nav-trail {
+  position:fixed; top:0; left:0; width:28px; height:4px; z-index:12;
+  opacity:0; pointer-events:none; border-radius:4px;
+  background:linear-gradient(90deg,#47bce9,#2056eb 55%,#8e74fb);
+}
 .platform-shell {
   font-family: var(--ui-font);
   display: grid;
@@ -218,13 +267,13 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
 .platform-workbench-shell .platform-brand-mark { background: var(--ui-primary); color: var(--ui-on-primary); }
 .platform-workbench-shell .platform-workspace-label { margin-inline: 0; }
 .platform-workbench-shell .platform-nav-item { min-height: 38px; }
-.platform-workbench-shell .platform-nav-item.router-link-exact-active { box-shadow: inset 3px 0 var(--quality-accent); }
+.platform-workbench-shell .platform-nav-item.router-link-exact-active { font-weight:650; }
 .platform-workbench-shell .platform-main { padding: 30px 32px; }
 .platform-workbench-trail { display: flex; align-items: center; gap: 10px; }
 .platform-workbench-trail a { display: flex; color: inherit; text-decoration: none; }
 .platform-workbench-trail a:hover { color: var(--quality-accent); }
 .platform-workbench-date { color: var(--quality-muted); font-size: 11px; white-space: nowrap; }
-.platform-sidebar { grid-row: 1 / -1; display: flex; flex-direction: column; padding: 0 14px 18px; background: var(--quality-surface); border-right: 1px solid var(--quality-line); min-height: 0; }
+.platform-sidebar { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; padding: 0 14px 18px; background: var(--quality-surface); border-right: 1px solid var(--quality-line); min-height: 0; }
 .platform-brand { display: flex; align-items: center; gap: 11px; min-height: 85px; padding: 0 15px; color: inherit; text-decoration: none; }
 .platform-brand-mark { display: grid; place-items: center; width: 34px; height: 38px; border-radius: 10px; background: var(--ui-primary); color: var(--ui-on-primary); }
 .platform-brand-mark svg { width: 23px; }
@@ -256,9 +305,22 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
 .platform-skip { position: fixed; top: -5rem; left: 10px; z-index: 3000; padding: 8px; color: var(--ui-text); background: var(--ui-surface); }
 .platform-skip:focus { top: 8px; }
 .platform-shell :is(a, button, select):focus-visible { outline: 2px solid var(--ui-keyboard-focus); outline-offset: -2px; }
+.platform-workbench-shell :deep(.quick-dialog .el-input__inner:focus-visible) { outline:none; }
 .platform-search-results { display: grid; max-height: min(350px, 45vh); overflow: auto; margin-top: 12px; }
 .platform-search-results a { color: var(--el-text-color-primary); padding: 9px; border-radius: 6px; text-decoration: none; }
-.platform-search-results a:hover { background: var(--el-fill-color-light); }
+.platform-search-results a { display:flex; gap:12px; align-items:center; min-height:44px; overflow-wrap:anywhere; }
+.platform-search-results small { color:var(--ui-muted); width:42px; flex:none; font-size:12px; }
+.platform-search-results kbd { margin-left:auto; }
+.platform-search-results a:hover,.platform-search-results a.chosen { background:var(--ui-tint); color:var(--ui-primary-hover); }
+.find-hints { font-size:12px; margin-top:14px; color:var(--ui-muted); }
+.platform-workbench-shell :deep(.quick-find) {
+  display:inline-flex; align-items:center; gap:12px; white-space:nowrap; cursor:pointer;
+  padding:6px 10px; border-radius:10px; color:var(--ui-muted); border:1px solid var(--ui-line);
+  background:var(--ui-subtle); font:500 13px var(--ui-font);
+}
+.platform-workbench-shell :deep(.quick-find kbd) { font:12px var(--ui-font); border-radius:5px; padding:2px 5px; background:var(--ui-surface); }
+.platform-workbench-shell :deep(.quick-find:hover) { color:var(--ui-primary); border-color:var(--ui-primary); }
+@media(max-width:1230px) { .platform-workbench-shell :deep(.quick-find) { display:none; } }
 @media (max-width: 960px) {
   .platform-shell { grid-template-columns: 74px minmax(0, 1fr); }
   .platform-sidebar { padding: 0 9px 12px; }

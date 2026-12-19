@@ -374,7 +374,7 @@ const handleAddCases = async () => {
 const handleRemoveCase = async (row) => {
   try {
     await ElMessageBox.confirm(`确定从测试集中移除用例「${row.name}」吗？`, '移除用例',
-      { confirmButtonText: '确定移除', cancelButtonText: '取消', type: 'warning' })
+      { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定移除', cancelButtonText: '取消', type: 'warning' })
   } catch {
     return
   }

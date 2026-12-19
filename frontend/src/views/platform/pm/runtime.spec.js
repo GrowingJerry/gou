@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import domain from '../../../../../backend/apps/test_mgmt/pm_engine/domain.cjs'
 import { mountPm } from './runtime'
@@ -229,7 +230,7 @@ describe('PM2.4.1', () => {
     expect([...owner.options].map(item => item.value)).toEqual([opts.actor.name])
   })
 
-  it('按筛选后的可见项目统计最高风险，单个项目只计一次', () => {
+  it('按筛选后的可见项目统计最高风险，单个项目只计一次', async () => {
     p.stages[0].defects.push({status:'OPEN', title:'数据不一致', severity:'S1'})
     p.stages[1].riskLevel = 'warning'
     q.stages[0].riskLevel = 'critical'
@@ -237,12 +238,24 @@ describe('PM2.4.1', () => {
     mount()
     const counts = selector => [...root.querySelectorAll(selector)].map(el => Number(el.textContent))
     expect(counts('.portfolio-values strong')).toEqual([3,2,2])
+    expect(root.querySelectorAll('.prism-pin')).toHaveLength(2)
+    const pin = root.querySelectorAll('.prism-pin')[1]
+    pin.dispatchEvent(new Event('focus'))
+    await nextTick()
+    expect($('.portfolio-lead:not(.concealed)').textContent).toContain(pin.title)
+    pin.dispatchEvent(new Event('blur'))
+    await nextTick()
+    expect($('.portfolio-lead:not(.concealed)').textContent).toContain('最高风险项目')
     expect(counts('.portfolio-bar b')).toEqual([1,1,0])
     input($('#project-search'), '甲')
     expect(counts('.portfolio-bar b')).toEqual([0,1,0])
+    expect($('.portfolio-bar:enabled').dataset.project).toBe(p.id)
+    expect([...root.querySelectorAll('.prism-pin')].map(el=>el.dataset.project)).toEqual([p.id])
+    expect($('.portfolio-bar:disabled').dataset.action).toBeUndefined()
     input($('#project-search'), '受控目录')
     expect(counts('.portfolio-values strong')).toEqual([0,0,0])
     expect($('.portfolio-bar')).toBeNull()
+    expect($('.prism-pin')).toBeNull()
   })
 
   it('只读项目不暴露质量问题，卡片只展开本人可参与项目的节点', async () => {
@@ -273,6 +286,9 @@ describe('PM2.4.1', () => {
     for (const s of p.stages) {
       view.update({route:route('project','7',s.key)}); const tabs = [...root.querySelectorAll('[data-action=tab][data-tab].active, .stage-tabs [data-tab]')].map(b=>b.dataset.tab)
       expect(tabs).toContain(s.key === 'third' ? 'collaboration' : 'execution')
+      expect($('[data-action=jump-stage-tabs]').textContent).toContain(String(tabs.length))
+      await click('[data-action=jump-stage-tabs]')
+      expect(document.activeElement).toBe($('.stage-tabs .active'))
       for (const tab of tabs) { view.update({route:route('project','7',s.key,tab)}); expect($('.stage-tabs .active')?.dataset.tab, s.key+':'+tab).toBe(tab) }
     }
     view.update({route:route('project','8','system')}); expect($('[data-action=stage-settings]')).toBeTruthy()
@@ -499,4 +515,137 @@ it('裁剪阶段的任务保留历史详情，退出办理与复核收件箱', a
     expect($('[data-action=task-action]')).toBeNull()
     await view.action('close-modal')
   }
+})
+
+it('没有工作记录时可查本人任务，待办计数保持独立，不显示他人或已锁定任务', async () => {
+  const mine = {id:'task-1', title:'负责交付', ownerId:'user-1', status:'TODO', applicable:true, canRecord:true}
+  p.tasks = [mine, {...mine, id:'peer', ownerId:'user-2'}, {...mine, id:'done', status:'DONE'},
+    {...mine, id:'trim', applicable:false}, {...mine, id:'lock', stageId:p.stages[0].id}]
+  p.stages[0].status = 'COMPLETED'
+  q.tasks = [{...mine, title:'先处理', status:'IN_PROGRESS'}]
+  mount(route('tasks'))
+  expect($('.delivery-head span').textContent).toBe('2')
+  expect($('.delivery-title').textContent).toContain('先处理')
+  expect($('.todo-row')).toBeNull()
+  await click('.delivery-title')
+  expect($('.modal').textContent).toContain('乙项目')
+  await click('[data-action=close-modal]')
+  await click('.delivery-record')
+  expect(opts.navigate).toHaveBeenCalledWith(expect.stringContaining('project=8&task=task-1&compose=1'))
+  view.update({route:route('tasks','7')})
+  expect($('.delivery-head span').textContent).toBe('1')
+  view.update({actor:{...opts.actor, projectRoles:{7:'VIEWER'}}})
+  expect($('.delivery-title')).toBeNull()
+})
+
+it('列表只给本人进行中的任务提供记录快捷入口，沿用对应项目和任务', async () => {
+  const mine = { id:'task-1', title:'本人交付', ownerId:'user-1', status:'IN_PROGRESS', applicable:true, canRecord:true }
+  p.tasks = [mine]
+  q.tasks = [{ ...mine, ownerId:'user-2' }]
+  mount()
+  const shortcut = '.project-shortcut [data-action=wl-new]'
+  expect(root.querySelectorAll(shortcut)).toHaveLength(1)
+  await click(shortcut)
+  expect(opts.navigate).toHaveBeenCalledWith(expect.stringContaining('project=7&task=task-1&compose=1'))
+  mine.canRecord = false
+  view.update({model})
+  expect($(shortcut)).toBeNull()
+})
+
+it('我的待办未展开时也能搜索第三项并恢复列表', async () => {
+  p.tasks = ['一','二','三'].map(id => ({ id, title:'交付' + id, ownerId:'user-1', status:'IN_PROGRESS', applicable:true, canRecord:true }))
+  mount(route('tasks'))
+  expect(root.querySelectorAll('.delivery-title')).toHaveLength(2)
+  input($('.delivery-search'), '交付三')
+  await Promise.resolve()
+  expect(root.querySelectorAll('.delivery-title')).toHaveLength(1)
+  expect($('.delivery-title').textContent).toContain('交付三')
+  input($('.delivery-search'), '')
+  await click('.task-wave')
+  expect(root.querySelectorAll('.delivery-title')).toHaveLength(3)
+})
+
+it('项目档案分区按可见字段生成，键盘定位不提交也不重置草稿', async () => {
+  mount()
+  await click('[data-action=new-project]')
+  input($('#pm-form [name=name]'), '项目分区测试')
+  expect($('.form-jumps [aria-controls=profile-section-currentPhase]')).toBeNull()
+  await click('.form-jumps [aria-controls=profile-section-basis]')
+  expect(document.activeElement).toBe($('#profile-section-basis'))
+  expect($('#pm-form [name=name]').value).toBe('项目分区测试')
+  expect(opts.command).not.toHaveBeenCalled()
+})
+
+it('从任务标题打开办理，取消返回详情且只展示本任务的可见历史', async () => {
+  p.tasks.push({id:'T', title:'回归验收', stageId:p.stages[0].id, status:'IN_PROGRESS', ownerId:opts.actor.id, evidence:'<附件>'})
+  const entry = {type:'TASK_ACTION', objectId:'T', projectId:p.id, action:'退回交付任务', actor:'甲', at:'2026-12-10T00:00:00Z'}
+  model.audit.push(entry, {...entry, projectId:q.id, action:'跨项目'}, {...entry, objectId:'T2', action:'其他任务'})
+  mount(route('project',p.id,'config','tasks'))
+  await click('.title-cell [data-action=task-detail]')
+  expect($('.task-trail').textContent).toContain('退回交付任务')
+  expect($('.task-trail').textContent).not.toMatch(/跨项目|其他任务/)
+  await click('[data-actionkind=submit]')
+  expect($('#form-submit').textContent).toContain('提交验证')
+  expect($('.task-transition blockquote').textContent).toContain('<附件>')
+  await click('.modal-foot [data-action=close-modal]')
+  expect($('#modal-title').textContent).toBe('回归验收')
+  expect(opts.command).not.toHaveBeenCalled()
+})
+
+it('本人从待办直接接收和提交，确认前不写入，接收优先于提交', async () => {
+  const task = {id:'mine', title:'复核清单', ownerId:'user-1', status:'TODO', applicable:true, canRecord:true}
+  p.tasks = [task]
+  mount(route('tasks'))
+  expect($('.inbox-heading').textContent).toContain('工作记录待办 0 项')
+  expect($('.delivery-handle').textContent).toBe('接收并开始')
+  await click('.delivery-title')
+  expect($('.modal-foot .primary').dataset.actionkind).toBe('start')
+  await click('.modal-foot [data-action=close-modal]')
+  await click('.delivery-handle')
+  expect($('#form-submit').textContent).toContain('开始任务')
+  await click('.modal-foot [data-action=close-modal]')
+  task.status = 'IN_PROGRESS'
+  view.update({model})
+  await click('.delivery-handle')
+  expect($('#pm-form [name=evidence]')).toBeTruthy()
+  expect(opts.command).not.toHaveBeenCalled()
+  await click('.modal-foot [data-action=close-modal]')
+  task.canRecord = false
+  view.update({model})
+  expect($('.delivery-handle')).toBeNull()
+})
+
+it('提交后回执读取服务端返回的本项目任务状态，不能把接收或提交当成完成', async () => {
+  const task = { id:'mine', title:'验证支付链路', ownerId:'user-1', status:'TODO', applicable:true, canRecord:true }
+  p.tasks = [task]
+  q.tasks = [{ ...task, title:'其他项目', status:'DONE' }]
+  mount(route('tasks'))
+  await click('.delivery-handle')
+  opts.command.mockResolvedValue({ model:{ ...model, projects:[q, { ...p, tasks:[{ ...task, status:'IN_PROGRESS' }] }] } })
+  submit()
+  await vi.waitFor(() => expect($('.toast')?.textContent).toContain('处理中'))
+  expect($('.toast').textContent).toContain(task.title)
+  expect($('.toast').textContent).not.toContain('验证完成')
+})
+
+it('节点时间轴复用项目筛选、关键节点和目录脱敏，打开正确项目', async () => {
+  p.currentPhaseInfo = { name:'提交测评', deadlineAt:'2026-12-11T17:00:00Z', riskLevel:'critical' }
+  q.classification = 'CONTROLLED'
+  q.currentPhaseInfo = { name:'受控节点内容', deadlineAt:'2026-12-15T17:00:00Z' }
+  model.projects.push(project('9','旧项目',{ archived:{}, currentPhaseInfo:p.currentPhaseInfo }))
+  mount()
+  await click('[data-action=layout][data-value=schedule]')
+  expect(root.querySelectorAll('.schedule .line')).toHaveLength(3)
+  expect(root.querySelectorAll('.schedule .pin')).toHaveLength(1)
+  expect($('.schedule .pin.alert').getAttribute('aria-label')).toContain('2026-12-12 01:00')
+  expect($('.schedule').textContent).not.toContain('受控节点内容')
+  expect($('.schedule').textContent).toContain('受控目录')
+  input($('#project-search'), '甲项目')
+  expect(root.querySelectorAll('.schedule .line')).toHaveLength(1)
+  await click('.schedule .pin')
+  expect(opts.navigate).toHaveBeenCalledWith(expect.stringContaining('/project/7'))
+  await click('[data-action=layout][data-value=list]')
+  expect($('.schedule')).toBeNull()
+  expect($('.project-ledger').textContent).toContain('甲项目')
+  expect($('.project-ledger').textContent).not.toContain('乙项目')
 })

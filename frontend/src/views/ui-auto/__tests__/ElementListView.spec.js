@@ -217,7 +217,7 @@ describe('ElementListView', () => {
     await deleteBtn.trigger('click')
     await flushPromises()
     expect(confirmSpy).toHaveBeenCalledWith(
-      expect.stringContaining('「登录按钮」'), '警告', expect.any(Object))
+      expect.stringContaining('「登录按钮」'), '删除元素', expect.objectContaining({ confirmButtonText:'确定删除' }))
     expect(deleteElement).not.toHaveBeenCalled()
     // 确认：才调删除 API
     confirmSpy.mockResolvedValue('confirm')
@@ -293,7 +293,8 @@ describe('ElementListView #64 列表偏好持久化', () => {
     const wrapper = await mountView()
     await flushPromises()
     expect(getProjectMeta).toHaveBeenCalledWith(1)  // 环境地址来自壳元数据（不再拉项目详情）
-    const button = wrapper.findAll('button').find((item) => item.text() === '改库')
+    const row = wrapper.findAll('.el-table__row').find(item => item.text().includes('登录按钮'))
+    const button = row.findAll('button').find((item) => item.text() === '改库')
     expect(button).toBeTruthy()
     await button.trigger('click')
     const dialog = wrapper.findComponent(ElementRepairDialog)
@@ -794,15 +795,40 @@ describe('ElementListView #94 变更留痕入口', () => {
     expect(getElementChangeLogs).toHaveBeenCalledWith(1, { page: 1, page_size: 10 })
   })
 
-  it('行内「更多 → 查看留痕」带 element_id 与元素名打开', async () => {
+  it('窄屏操作菜单打开当前行留痕，恢复宽屏后取消监听', async () => {
+    const media = { matches:true, addEventListener:vi.fn(), removeEventListener:vi.fn() }
+    const previous = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+    Object.defineProperty(window, 'matchMedia', {
+      configurable:true,
+      value:query => query === '(max-width: 760px)' ? media : { matches:false, addEventListener() {}, removeEventListener() {} },
+    })
+    try {
+      getElements.mockResolvedValue({ data: { results: [baseRow(7, '登录按钮')], total: 1 } })
+      const wrapper = await mountView()
+      await flushPromises()
+      const row = wrapper.find('.el-table__row')
+      row.findComponent({ name:'ElDropdown' }).vm.$emit('command','logs')
+      await flushPromises()
+      expect(wrapper.findComponent(ChangeLogDrawer).props('elementId')).toBe(7)
+      const resize = media.addEventListener.mock.calls.find(([event]) => event === 'change')[1]
+      resize({matches:false})
+      await flushPromises()
+      expect(wrapper.find('.el-table__row').text()).toContain('查看留痕')
+      wrapper.unmount()
+      expect(media.removeEventListener).toHaveBeenCalledWith('change',resize)
+    } finally {
+      if (previous) Object.defineProperty(window, 'matchMedia', previous)
+      else delete window.matchMedia
+    }
+  })
+
+  it('行内「查看留痕」直接带 element_id 与元素名打开', async () => {
     getElements.mockResolvedValue({ data: { results: [baseRow(7, '登录按钮')], total: 1 } })
     const wrapper = await mountView()
     await flushPromises()
 
     const row = wrapper.findAll('.el-table__row')[0]
-    const dropdown = row.findAllComponents({ name: 'ElDropdown' })[0]
-    expect(dropdown).toBeTruthy()
-    dropdown.vm.$emit('command', 'logs')
+    await row.findAll('button').find(b => b.text() === '查看留痕').trigger('click')
     await flushPromises()
 
     const drawer = wrapper.findComponent(ChangeLogDrawer)

@@ -134,7 +134,13 @@ async function remove(row) {
         <div class="knowledge-section-title"><h2>{{ category || '全部知识' }}<small v-if="!loading && !error">{{ filtered.length }} 条知识</small></h2><button v-if="query || category || status || tag" class="wb-text" @click="resetFilters">清除筛选</button></div>
         <div v-if="loading" class="wb-panel wb-empty" role="status">正在加载知识条目…</div>
         <div v-else-if="error" class="wb-panel wb-empty" role="alert">{{ error }} <button class="wb-text" @click="load">重试</button></div>
-        <div v-else-if="!filtered.length" class="wb-panel wb-empty"><Collection /><h3>{{ rows.length ? '没有匹配的知识' : '暂无知识条目' }}</h3><p>{{ rows.length ? '调整关键词、目录或标签后查看。' : '当前项目尚无可见知识，可在有权限时登记文章。' }}</p></div>
+        <div v-else-if="!filtered.length" class="wb-panel wb-empty knowledge-empty">
+          <Collection aria-hidden="true" />
+          <h3>{{ rows.length ? '没有匹配的知识' : '暂无知识条目' }}</h3>
+          <p>{{ rows.length ? '调整关键词、目录或标签后查看。' : '当前项目尚无可见知识，可在有权限时登记文章。' }}</p>
+          <button v-if="rows.length && (query || category || status || tag)" class="wb-button" @click="resetFilters">查看全部知识</button>
+          <button v-else-if="!rows.length && canEdit && !expertDirectory" class="wb-button wb-primary" :disabled="busy" @click="edit(null, $event)"><Plus />登记第一条知识</button>
+        </div>
         <div v-else class="knowledge-grid">
           <article v-for="row in visible" :key="row.id" class="wb-panel knowledge-card">
             <header><span class="knowledge-icon"><Document /></span><span>{{ row.category || '未分类' }}</span><span class="knowledge-status" :data-status="row.status">{{ format(row.status) }}</span></header>
@@ -187,9 +193,9 @@ async function remove(row) {
 .knowledge-title h3 { font-size: 16px; line-height: 1.6; margin: 15px 0 8px; }
 .knowledge-excerpt { margin: 0 0 16px; color: var(--wb-muted); font-size: 12px; line-height: 1.8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .knowledge-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.knowledge-tags button { font: inherit; font-size: 10px; border: 1px solid var(--wb-line); background: var(--el-fill-color-lighter); color: var(--wb-muted); border-radius: 4px; padding: 4px 7px; cursor: pointer; }
+.knowledge-tags button { font: inherit; font-size: 12px; border: 1px solid var(--wb-line); background: var(--el-fill-color-lighter); color: var(--wb-muted); border-radius: 4px; padding: 4px 7px; cursor: pointer; }
 .knowledge-tags button[aria-pressed=true] { background: var(--wb-soft); color: var(--wb-accent); }
-.knowledge-card footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--wb-line); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 10px; color: var(--wb-muted); overflow-wrap: anywhere; }
+.knowledge-card footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--wb-line); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 12px; color: var(--wb-muted); overflow-wrap: anywhere; }
 .knowledge-card-actions { display: flex; gap: 14px; margin-top: 12px; font-size: 11px; }
 .knowledge-card-actions > :first-child { margin-right: auto; }
 .knowledge-pagination { font-size: 11px; }
@@ -197,4 +203,9 @@ async function remove(row) {
 [role=alert] { color: var(--el-color-danger); }
 @media (max-width: 1100px) { .knowledge-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 14px; } .knowledge-toolbar { grid-template-columns: 1fr 1fr; } .knowledge-search { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .knowledge-layout, .knowledge-grid { grid-template-columns: 1fr; } .knowledge-directory { display: flex; flex-wrap: wrap; gap: 5px; padding: 12px; } .knowledge-directory h2 { width: 100%; margin-bottom: 6px; } .knowledge-directory > button { width: auto; padding: 8px; } .knowledge-directory-note { display: none; } .knowledge-pagination { justify-content: center; } }
+.knowledge-main .knowledge-empty { padding:44px 16px; }
+.knowledge-main .knowledge-empty > svg { width:46px; height:46px; color:var(--ui-primary); background:var(--ui-tint); border-radius:14px; padding:11px; }
+.knowledge-main .knowledge-empty :is(h3,p) { margin:0; }
+.knowledge-main .knowledge-empty h3 { font-size:18px; color:var(--ui-text); }
+.knowledge-main .knowledge-empty .wb-button { margin-top:10px; }
 </style>

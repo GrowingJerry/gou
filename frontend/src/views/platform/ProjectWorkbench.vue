@@ -5,7 +5,7 @@ import { linkedTaskLocation, stageLocation } from './pmRoutes'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowRight, Bell, Calendar, Clock, DataAnalysis, EditPen, Grid, List, Plus, Refresh, Warning } from '@element-plus/icons-vue'
+import { ArrowRight, Bell, Bottom, Calendar, Clock, DataAnalysis, EditPen, Grid, List, Plus, Refresh, Top, Warning } from '@element-plus/icons-vue'
 import { taskWorkLogs, workspace, workLog } from '@/api/platform'
 import { useUserStore } from '@/stores/user'
 import WorkbenchCalendar from './WorkbenchCalendar.vue'
@@ -14,19 +14,23 @@ import WorkLogDialog from './WorkLogDialog.vue'
 import WorkLogTable from './WorkLogTable.vue'
 import { calendarDays, dateRange, dayKey, matchesWorkLogFilters, monthRange, offset, recordTaskOptions, stages, taskStates, toDay } from './workbench'
 import './workbench.css'
-import SpectrumRibbon from '@/components/SpectrumRibbon.vue'
+import DeliveryPulse from './DeliveryPulse.vue'
+import AssignedTasks from './pm/AssignedTasks.vue'
+import { assignedWorkspace } from './pm/assigned'
+import RecordRhythm from './RecordRhythm.vue'
 
 const props = defineProps({ projects: Array, loading: Boolean, loadError: Boolean, invalidProject: Boolean })
 const emit = defineEmits(['retry-projects'])
 const route = useRoute(), router = useRouter(), user = useUserStore()
 const tabs = [
-  ['workspace', '总览', Grid, '聚焦项目进展，掌握团队工作与下一步。'],
+  ['workspace', '总览', Grid, '查看负责的任务，记录进展或跟进复核。'],
+  ['todos', '我的待办', Bell, '查看我负责的任务和由工作记录产生的待办。'],
   ['calendar', '工作日历', Calendar, '按日期查看工作与计划，点击事件继续办理。'],
   ['analytics', '数据分析', DataAnalysis, '从实际记录与任务状态，了解进展和工作分布。'],
   ['records', '工作记录', List, '集中查看工作过程，保留每次更正与来源。'],
-  ['todos', '我的待办', Bell, '按项目查看待接收、处理中和待评审事项。'],
 ]
-const modes = [['progress', '项目推进型', Grid], ['team', '团队日历型', Calendar], ['quick', '快速记录型', EditPen]]
+const compact = ref(false)
+const modes = [['progress', '项目进度', Grid], ['team', '团队日历', Calendar], ['quick', '快速记录', EditPen]]
 const fallback = { rows: [], total: 0, metrics: {}, trend: {}, task_states: {}, projects: [], project_options: [], writable_project_ids: [], blockers: [], tasks: [], events: [], daily: [], calendar_rows: [], calendar_total: 0, people: [], people_counts: [], team: false }
 const now = new Date(), today = dayKey(now)
 const requestedStage = () => Object.hasOwn(stages, route.query.stage) ? route.query.stage : ''
@@ -78,6 +82,22 @@ const stats = computed(() => {
 })
 const totalRows = computed(() => data.value.total)
 const canRecord = computed(() => !props.loading && !props.loadError && !loadingData.value && writableProjects.value.length > 0)
+const myTasks = computed(() => assignedWorkspace(data.value, user.user?.id, projectId.value, filters.value.stage))
+const overviewCaption = computed(() => {
+  if (tab.value !== 'workspace' || mode.value !== 'progress' || taskFilter.value ||
+      loadingData.value || error.value || !['all', String(user.user?.id)].includes(selectedPerson.value) ||
+      !myTasks.value.length) return activeTab.value[3]
+  const running = myTasks.value.filter(task => task.status === 'in_progress').length
+  return `我的任务 · ${myTasks.value.length - running} 项待接收，${running} 项进行中`
+})
+const filterSummary = computed(() => {
+  const { stage, start, end } = filters.value
+  const project = data.value.project_options.find(p => String(p.id) === projectId.value)
+  const person = personOptions.value.find(p => String(p.id) === selectedPerson.value)
+  return [project?.name || (projectId.value ? '所选项目' : '全部项目'), stages[stage],
+    selectedPerson.value === 'all' ? '全部人员' : person?.label || '本人',
+    (start || '不限') + ' 至 ' + (end || '不限')].filter(Boolean).join(' · ')
+})
 const taskLabels = computed(() => Object.entries(data.value.task_states).map(([key, n]) => [taskStates[key], n]))
 const writableProjects = computed(() => {
   const ids = new Set(data.value.writable_project_ids || [])
@@ -149,11 +169,24 @@ function resetFilters() {
   showVoided.value = false
   router.push({ query })
 }
+function openDay(date) {
+  navigateCalendar(date, 'day')
+  pickTab('calendar')
+}
 function navigateCalendar(date, view = calendarMode.value) {
   const dates = calendarDays(date, view)
   Object.assign(filters.value, { start: dates[0], end: dates.at(-1) })
   calendarDay.value = date
   calendarMode.value = view
+}
+const dateShortcuts = [
+  ['今天', { start:today, end:today }],
+  ['近 7 天', { start:dayKey(offset(toDay(today), -6)), end:today }],
+  ['本月', monthRange(now)],
+]
+function applyDates(range) {
+  Object.assign(filters.value, range)
+  calendarDay.value = today
 }
 function changeDate(key, value) {
   filters.value[key] = value
@@ -250,6 +283,8 @@ const projectSummaries = computed(() => data.value.projects.map(project => {
   const currentPhaseInfo = phase && {...phase, deadlineAt:phase.deadline_at, nodeName:phase.node_name, riskLevel:phase.risk_level}
   return {project, summary:selectProjectBrief(project.brief || {...project,currentPhaseInfo,stages:[]})}
 }).sort((a,b) => b.summary.rank - a.summary.rank || a.summary.deadline - b.summary.deadline))
+// Reuse the order and scope of the project list, including stage visibility.
+const firstRisk = computed(() => projectSummaries.value.find(({ project, summary }) => !project.archived && summary.risk))
 function summaryTime(node) {
   const end = node.deadlineAt || node.end
   if (!end) return node.completed ? '已完成' : '截止待设置'
@@ -319,6 +354,10 @@ async function taskDetail(row) {
   } catch (e) {
     if (tag === detailSequence) info.value = e.response?.data?.message || '无法打开关联任务，请重试。'
   }
+}
+function openAssigned(task) {
+  const destination = linkedTaskLocation(task)
+  router.push({ ...destination, state:{ workbenchTask:router.resolve(destination).fullPath } })
 }
 function canRecordTask(task) {
   return canRecord.value && task.can_record && writableProjects.value.some(p => p.id === task.project_id)
@@ -419,15 +458,25 @@ async function exportRecords() {
 </script>
 
 <template>
-  <div ref="workbench" class="wb">
-    <header v-if="tab !== 'todos'" class="wb-heading">
-      <SpectrumRibbon v-if="tab === 'workspace'" />
-      <div><span class="wb-eyebrow">项目协作空间</span><h1>项目工作台</h1><p>{{ activeTab[3] }}</p></div>
-      <div class="wb-heading-actions">
-        <button class="wb-button" :disabled="!canRecord" @click="open('natural')"><EditPen />自然语言记录</button>
-        <button class="wb-button wb-primary" :disabled="!canRecord" @click="open('create')"><Plus />新增工作记录</button>
+  <div ref="workbench" class="wb" :class="{ 'wb-business':tab !== 'workspace' && tab !== 'todos', 'wb-dense':['calendar','records'].includes(tab) }" :data-view="tab">
+    <header v-if="tab !== 'todos'" class="wb-heading" :class="{ 'compact-hero': compact && tab === 'workspace' }">
+      <div v-if="tab === 'workspace'" class="workspace-wave" aria-hidden="true" />
+      <div class="wb-intro">
+        <h1>{{ tab === 'workspace' ? '项目工作台' : activeTab[1] }}</h1>
+        <p>{{ overviewCaption }}</p>
       </div>
+      <div class="wb-heading-actions">
+        <button class="wb-button wb-primary" :disabled="!canRecord" @click="open('create')"><Plus />新增工作记录</button>
+        <button class="wb-button" :disabled="!canRecord" @click="open('natural')"><EditPen />自然语言记录</button>
+        <button v-if="tab === 'workspace'" type="button" class="wb-button today-link" @click="openDay(dayKey(new Date()))"><Calendar />今日日历</button>
+      </div>
+      <button v-if="tab === 'workspace'" class="resize-hero" type="button"
+        :aria-label="compact ? '展开工作台封面' : '收起工作台封面'" :title="compact ? '展开工作台封面' : '收起工作台封面'"
+        :aria-expanded="!compact" @click="compact = !compact">
+        <component :is="compact ? Bottom : Top" />
+      </button>
     </header>
+
     <div class="wb-tab-strip">
       <div role="tablist" aria-label="项目工作台功能">
         <button v-for="([id, label, icon], index) in tabs" :id="`workbench-tab-${id}`" :key="id" role="tab"
@@ -443,25 +492,34 @@ async function exportRecords() {
       <button class="wb-button" @click="emit('retry-projects')">重试</button>
     </div>
     <template v-else>
-      <div v-if="tab !== 'todos'" class="wb-filters wb-panel" role="group" aria-label="工作台统一筛选">
-        <label>项目<select aria-label="项目" :value="projectId" :disabled="loading" @change="setProject($event.target.value)">
-          <option value="">全部可查看项目</option><option v-for="item in data.project_options" :key="item.id" :value="String(item.id)">{{ item.name }}</option>
-        </select></label>
-        <label>人员<select aria-label="人员" v-model="selectedPerson" :disabled="!data.team"><option :value="String(user.user?.id || '')">我的工作 · {{ account }}</option>
-          <template v-if="data.team"><option value="all">全部可查看人员</option>
-            <option v-for="person in personOptions" :key="person.id" :value="String(person.id)">{{ person.label }}</option>
-          </template>
-        </select></label>
-        <label>测试阶段<select aria-label="测试阶段" :value="filters.stage" @change="setStage($event.target.value)"><option value="">全部阶段</option>
-          <option v-for="(label, id) in stages" :key="id" :value="id">{{ label }}</option>
-        </select></label>
-        <label>起始日期<input :value="filters.start" type="date" @change="changeDate('start', $event.target.value)" /></label>
-        <label>结束日期<input :value="filters.end" type="date" @change="changeDate('end', $event.target.value)" /></label>
-        <button class="wb-button" @click="resetFilters"><Refresh />重置</button>
-      </div>
-      <div v-if="tab === 'workspace'" class="wb-mode"><span>浏览方式</span>
-        <div class="wb-segmented" role="group" aria-label="工作台方案切换">
-          <button v-for="[id, label, icon] in modes" :key="id" :aria-pressed="mode === id" @click="mode = id"><component :is="icon" />{{ label }}</button>
+      <div class="wb-tools">
+        <details class="wb-scope" :open="tab === 'analytics'">
+          <summary><strong>筛选</strong><span>{{ filterSummary }}</span></summary>
+          <div class="wb-filters wb-panel" role="group" aria-label="工作台统一筛选">
+            <label>项目<select aria-label="项目" :value="projectId" :disabled="loading" @change="setProject($event.target.value)">
+              <option value="">全部可查看项目</option><option v-for="item in data.project_options" :key="item.id" :value="String(item.id)">{{ item.name }}</option>
+            </select></label>
+            <label>人员<select aria-label="人员" v-model="selectedPerson" :disabled="!data.team"><option :value="String(user.user?.id || '')">我的工作 · {{ account }}</option>
+              <template v-if="data.team"><option value="all">全部可查看人员</option>
+                <option v-for="person in personOptions" :key="person.id" :value="String(person.id)">{{ person.label }}</option>
+              </template>
+            </select></label>
+            <label>测试阶段<select aria-label="测试阶段" :value="filters.stage" @change="setStage($event.target.value)"><option value="">全部阶段</option>
+              <option v-for="(label, id) in stages" :key="id" :value="id">{{ label }}</option>
+            </select></label>
+            <label>起始日期<input :value="filters.start" type="date" @change="changeDate('start', $event.target.value)" /></label>
+            <label>结束日期<input :value="filters.end" type="date" @change="changeDate('end', $event.target.value)" /></label>
+            <button class="wb-button" @click="resetFilters"><Refresh />重置</button>
+          </div>
+        </details>
+        <div v-if="tab === 'records'" class="wb-segmented record-dates" role="group" aria-label="工作记录日期快捷筛选">
+          <button v-for="[label, range] in dateShortcuts" :key="label" type="button"
+            :aria-pressed="filters.start === range.start && filters.end === range.end" @click="applyDates(range)">{{ label }}</button>
+        </div>
+        <div v-if="tab === 'workspace'" class="wb-mode"><span>视图</span>
+          <div class="wb-segmented" role="group" aria-label="总览视图">
+            <button v-for="[id, label, icon] in modes" :key="id" :aria-pressed="mode === id" @click="mode = id"><component :is="icon" />{{ label }}</button>
+          </div>
         </div>
       </div>
       <div v-if="taskFilter" class="wb-callout">当前仅显示关联任务 #{{ taskFilter }} 的工作记录。
@@ -489,10 +547,32 @@ async function exportRecords() {
               </ol></section>
             </div>
           </template>
-          <div class="wb-stats">
-            <button v-for="[key, label, value, caption, icon, unit] in stats" :key="key" type="button" class="wb-panel wb-stat" :aria-label="`查看${label}相关明细`" @click="openStat(key)">
-              <span>{{ label }}</span><component :is="icon" class="wb-stat-icon" /><div><strong :key="value">{{ value }}</strong> <span v-if="unit">{{ unit }}</span></div><small>{{ caption }}</small>
-            </button>
+          <router-link v-if="tab === 'workspace' && mode === 'progress' && firstRisk" class="priority-link"
+            :to="summarySource(firstRisk.project, firstRisk.summary.risk)" :class="firstRisk.summary.risk.tone">
+            <span><Warning />{{ firstRisk.summary.risk.label }}</span>
+            <strong>{{ firstRisk.project.name }}</strong>
+            <span>{{ firstRisk.summary.risk.title }} · 影响{{ firstRisk.summary.risk.scope }}</span>
+            <b>查看来源 <ArrowRight /></b>
+          </router-link>
+          <div v-if="tab === 'workspace' && mode === 'progress'" class="wb-focus desk-grid">
+            <AssignedTasks v-if="!taskFilter && ['all', String(user.user?.id)].includes(selectedPerson)" :rows="myTasks"
+              @open="openAssigned" @record="recordProgress" />
+            <DeliveryPulse :projects="data.projects" :project-id="projectId" @select="setProject" />
+          </div>
+          <details v-if="tab === 'records' && days.length" class="wb-rhythm-details">
+            <summary>查看工作节奏与工时</summary>
+            <RecordRhythm :days="days" with-hours @select="openDay" />
+          </details>
+          <div class="wb-insights" :class="{ paired:tab === 'workspace' && mode === 'progress' }">
+            <div class="wb-stats">
+              <button v-for="[key, label, value, caption, icon, unit] in stats" :key="key" type="button" class="wb-panel wb-stat" :aria-label="`查看${label}相关明细`" @click="openStat(key)">
+                <span>{{ label }}</span><component :is="icon" class="wb-stat-icon" aria-hidden="true" /><div><strong :key="value">{{ value }}</strong> <span v-if="unit">{{ unit }}</span></div><small>{{ caption }}</small>
+              </button>
+            </div>
+            <template v-if="tab === 'workspace' && mode === 'progress'">
+              <RecordRhythm v-if="days.length" :days="days" with-hours @select="openDay" />
+              <div v-else class="desk-empty">所选日期暂无工作节奏数据</div>
+            </template>
           </div>
           <template v-if="tab === 'calendar' || (tab === 'workspace' && mode === 'team')">
             <WorkbenchCalendar :day="calendarDay" :today="today" :mode="calendarMode" :events="data.events" :limited="data.calendar_limited" :can-create="canRecord" :is-team="!!filters.person"

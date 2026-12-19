@@ -38,6 +38,7 @@
     </div>
 
     <section v-if="!loading && !loadError" class="kpi-bar" aria-label="跨项目关键指标">
+      <ModuleArt kind="test-reports" />
       <div class="kpi-item" data-kpi="projects">
         <span class="kpi-label">项目总数</span>
         <span class="kpi-value">{{ projectCountText }}</span>
@@ -142,6 +143,7 @@
 </template>
 
 <script setup>
+import ModuleArt from '@/components/ModuleArt.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -268,7 +270,7 @@ const handleDelete = (card) => {
   ElMessageBox.confirm(
     `确定要删除项目「${card.name}」吗？此操作将同时删除该项目下的所有用例、元素和报告，且不可恢复！`,
     '警告',
-    { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' }
+    { confirmButtonClass: 'ui-danger-confirm', confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'warning' }
   )
     .then(async () => {
       try {
@@ -542,5 +544,20 @@ life.onDispose(() => document.removeEventListener('visibilitychange', onVisibili
 
 .window-spacer {
   pointer-events: none;
+}
+.global-overview .kpi-bar {
+  position:relative; isolation:isolate; overflow:hidden; padding:22px 26% 22px 26px;
+  background:var(--module-wash); border:none; border-radius:18px;
+  gap:18px clamp(24px,4vw,80px);
+}
+.kpi-bar .module-art { position:absolute; right:-1%; top:-4%; height:108%; width:33%; z-index:-1; }
+.global-overview .kpi-meta { flex-basis:100%; flex-direction:row; margin-left:0; justify-content:flex-start; gap:14px; }
+.global-overview .kpi-label { font-size:14px; color:var(--ui-muted); }
+.global-overview .kpi-value { font-size:30px; font-weight:650; letter-spacing:-.03em; }
+.global-overview [data-kpi=rate] .kpi-value { color:var(--ui-primary); }
+@media(max-width:900px) {
+  .global-overview .kpi-bar { padding:16px; display:grid; grid-template-columns:repeat(2,1fr); }
+  .kpi-bar .module-art { display:none; }
+  .global-overview .kpi-meta { grid-column:1/-1; flex-wrap:wrap; }
 }
 </style>

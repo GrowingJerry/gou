@@ -9,6 +9,7 @@ const modes = { day: '日', week: '周', month: '月' }
 const shortKinds = { record: '记录', task: '计划', verified: '验证', milestone: '节点' }
 const kinds = { record: '工作记录', task: '计划任务', verified: '验证完成', milestone: '阶段节点' }
 const weekdays = ['一', '二', '三', '四', '五', '六', '日']
+const week = computed(() => calendarDays(props.day, 'week'))
 const days = computed(() => calendarDays(props.day, props.mode))
 const grouped = computed(() => {
   const groups = new Map()
@@ -40,6 +41,14 @@ function move(direction) {
         </div>
       </div>
     </header>
+    <nav v-if="mode === 'day'" class="date-rail" aria-label="切换本周日期">
+      <button v-for="(date,index) in week" :key="date" type="button"
+        :aria-pressed="date === day" :aria-label="date + ' 周' + weekdays[index]" :class="{current:date === today}"
+        @click="emit('navigate', date)">
+        <small>周{{ weekdays[index] }}</small>
+        <b>{{ date.slice(-2) }}</b>
+      </button>
+    </nav>
     <div class="wb-calendar-scroll" tabindex="0" aria-label="工作日历">
       <div class="wb-calendar" :class="`wb-cal-${mode}`">
         <div v-for="label in mode !== 'month' ? [] : weekdays" :key="label" class="wb-weekday">{{ label }}</div>
@@ -60,3 +69,31 @@ function move(direction) {
     </footer>
   </section>
 </template>
+
+<style scoped>
+.date-rail { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:12px 16px; }
+.date-rail button { display:flex; align-items:center; justify-content:center; gap:12px; position:relative; border:0; border-radius:12px; min-height:52px; color:var(--ui-text); background:var(--ui-subtle); font:inherit; cursor:pointer; }
+.date-rail small { font-size:13px; color:var(--ui-muted); }
+.date-rail b { font-size:18px; }
+.date-rail .current::after { content:''; position:absolute; top:7px; right:7px; width:6px; height:6px; border-radius:50%; background:var(--signal); }
+.date-rail button:hover { background:var(--ui-tint); }
+.date-rail button[aria-pressed=true] { background:var(--ui-brand); color:white; box-shadow:0 5px 10px #18233821; }
+.date-rail [aria-pressed=true] small { color:inherit; }
+.wb-calendar .wb-day.wb-today { background:var(--ui-subtle); box-shadow:inset 0 3px var(--signal); }
+.wb-cal-day .wb-day.wb-today { background:transparent; box-shadow:none; }
+.wb-calendar .wb-calendar-event { border-radius:10px; padding:10px; gap:4px; min-height:44px; }
+.wb-cal-day .wb-calendar-event { padding:14px 18px; }
+.wb-cal-day .wb-day { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:8px; }
+.wb-cal-day .wb-day > :is(header,p) { grid-column:1/-1; }
+@media(max-width:800px) {
+  .date-rail { padding:8px; gap:4px; }
+  .date-rail button { padding:10px 0 6px; flex-direction:column; gap:4px; }
+  .date-rail .current::after { top:3px; right:4px; width:4px; height:4px; }
+  .date-rail small { font-size:12px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .date-rail button { transition:transform .22s var(--ui-ease),background .18s; }
+  .date-rail button:hover { transform:translateY(-2px); }
+  .wb-cal-day .wb-day { animation:ui-enter .2s var(--ui-ease); }
+}
+</style>
